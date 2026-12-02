@@ -1,0 +1,104 @@
+# Panduan Agen
+
+Dokumen ini untuk sesi berikutnya yang mengerjakan project ini.
+
+## Ringkasan singkat
+Apps Script + satu spreadsheet: `Kode.js` (server), `Index.html` (web app), `memory.md` (skema & keputusan).
+Baca `memory.md` dulu sebelum mengubah apa pun.
+
+## Aturan kerja
+- Semua posisi kolom, baris awal data, dan nama sheet didefinisikan di bagian `KONFIGURASI` pada
+  `Kode.js` (`SHEET_PERMINTAAN`, `BARIS_AWAL_DATA`, `KOLOM`, `KOLOM_AKHIR`, `STATUS_KONTEN`).
+  Jangan menulis indeks kolom langsung di fungsi atau di HTML — ubah konstanta itu.
+- Kontrak data server → halaman: `{ ok, items: [...] }` dengan field
+  `nama, tenggat, daysLeft, referensi, konsep, jumlah, status, lokasi, peminta, handleBy,
+  handledAt, processingAt, successAt, urgent, berulang, baris`.
+  `handledAt`/`processingAt`/`successAt` = `null` atau `{ teks: "dd/MM/yyyy HH:mm", ms }`.
+  Jika menambah kolom, ubah `KOLOM`, `getPermintaan`, lalu `renderItem`/`isiRincian`
+  di `Index.html`.
+- Baris dianggap data sah hanya jika kolom A (nama produk) terisi.
+- Referensi hanya dirender sebagai tautan bila diawali `http://` atau `https://`.
+- Status konten: `Belum`, `Proses`, `Sudah` (`rapikanStatus` menyamakan kapitalisasi).
+- Kolom N `isUrgent` hanya berisi boolean (`bacaBoolean` menerima `true`/`TRUE`/`ya`/`1`/`v`).
+  Permintaan urgent boleh tanpa tenggat (sel B kosong), selalu diurutkan paling atas oleh
+  `getPermintaan`, dan wajib menampilkan badge **Dahulukan** di daftar, grid, dan sidebar.
+  Jangan menambahkan kewajiban tenggat untuk item urgent, baik di klien maupun server.
+- `berulang` dihitung di `getPermintaan` (jangan di klien): nama produk sama setelah
+  `trim().toLowerCase()`, `created_at` (I) paling awal = permintaan pertama, item yang
+  lebih baru = `true`. Tampilkan badge **R** di pojok area data: `.badge.ulang` di baris
+  daftar, `.card-ulang` + kelas `is-ulang` di kartu grid, dan `#drawerUlang` di sidebar.
+  Server juga mengirim `pernahDibuat` (created_at paling awal) dan `kembaliDiminta`
+  (created_at berikutnya) dalam bentuk `{ teks, ms }` untuk baris pelacakan aktivitas
+  `Sudah pernah dibuat` / `Kembali diminta untuk dibuat` (`daftarAktivitas`).
+- Border jenis permintaan: biasa abu bawaan, berulang `#d9a530` (`is-ulang`), urgent
+  `#b00020` (`is-urgent`). Urgent selalu menimpa berulang. Jangan memakai `className =`
+  untuk kelas tambahan baris — pakai `classList.add` agar `is-ulang`/`is-urgent` tidak
+  terhapus saat menandai `is-done`.
+- Petugas pengerjaan (kolom J `handle_by`) hanya `Farhan`/`Arga` (`PETUGAS_TETAP`).
+  Status `Belum` tidak boleh diubah sebelum J terisi — aturan ada di `ubahStatus` dan
+  di menu bersama `isiMenuAksi` pada `Index.html` (dipakai dropdown panah di daftar
+  maupun chip status di sidebar rincian; jangan menduplikasi aturan di tempat lain).
+- Waktu pelacakan K/L/M hanya ditulis server: `tetapkanPetugas` → K, `ubahStatus` →
+  `catatWaktu` → L/M. Jangan mengirim/menulis waktu dari klien, dan jangan memakai
+  kolom I (`created_at`) di sidebar rincian.
+- Edit & hapus permintaan hanya dari dua ikon di kepala sidebar rincian (`#editDrawer`,
+  `#hapusDrawer`), bukan dari baris/kartu. `ubahPermintaan(data)` menulis **hanya**
+  A–E, H, dan N (nama, tenggat, referensi, konsep, jumlah, peminta, urgent); F (status),
+  G (lokasi), I–M (created_at, petugas, waktu) tidak boleh ikut ditimpa karena punya
+  alur sendiri. `hapusPermintaan(baris)` menghapus satu baris utuh lewat `deleteRow`.
+  Keduanya menolak baris yang kolom A-nya kosong. Tenggat lama boleh dipertahankan walau
+  sudah < H+2 (bandingkan dengan sel B sekarang); tanggal yang diubah tetap wajib H+2.
+  Setelah sukses klien memanggil `load()`; hapus juga memanggil `tutupRincian()`.
+- Gaya visual: minimalis monokrom. Tambahan UI harus tetap memakai variabel CSS yang ada
+  (`--ink`, `--muted`, `--line`, dst), tanpa library atau font eksternal.
+- Halaman **Performa** (`#performa`) bukan halaman terpisah: `#headerDaftar` dan `#app`
+  disembunyikan, isinya dihitung klien dari `semuaItem` lewat `ringkasanPerforma()`.
+  Jangan menambah fungsi server khusus chart; cukup jaga `status`, `handleBy`, dan `jumlah`
+  tetap ada di kontrak data. Filter petugas memakai nilai `none` untuk kolom J kosong.
+  Rata-rata waktu pengerjaan = rata-rata selisih L (`processingAt`) ke M (`successAt`)
+  item Sudah; line tracker memakai qty semua status, dan rincian produk hanya di popup
+  hover tracker (dipisah Sudah dan Belum/Proses), bukan daftar gamblang.
+- Animasi: pakai keyframes yang sudah ada (`naik-muncul`, `pop-muncul`, `modal-muncul`,
+  `halaman-muncul`) dan helper `tutupBeranimasi()`/`bukaSegera()` untuk elemen ber-`hidden`.
+  Jangan menyetel `hidden = true` langsung pada elemen yang dianimasikan.
+
+## Jangan
+- **Jangan menjalankan `clasp push` dan jangan membuat/mengubah deployment** (`clasp deploy`,
+  `clasp create-deployment`, `clasp undeploy`, atau tombol Deploy di editor). Push & deploy
+  adalah wewenang pengguna; agen hanya mengubah file di folder ini dan memverifikasi sintaks.
+  Jangan pula memanggil perintah clasp lain yang menyentuh proyek remote (mis. `clasp pull`
+  yang menimpa file lokal). Kalau perlu memeriksa perilaku remote, minta pengguna melakukannya.
+- Jangan menaruh API key / ID spreadsheet tambahan di `Index.html`.
+- Jangan mengubah logika validasi H+2 (`onEdit`) kecuali diminta; kolom targetnya B.
+- Jangan menambah dependensi, build step, atau framework ke project ini.
+
+## Verifikasi
+Tidak ada linter/build di repo, dan shell/bash tidak tersedia di mesin pengguna ini
+(perintah terminal gagal: "Bash is required"). Verifikasi yang bisa dilakukan:
+1. Baca ulang file hasil edit dan cocokkan indeks kolom dengan `memory.md`.
+2. Minta pengguna menjalankan `clasp push` + membuka URL deployment web app
+   (Deploy → New deployment → Web app) dan melaporkan hasilnya.
+
+## Saat mengubah skema sheet
+Perbarui tiga tempat secara bersamaan: konstanta di `Kode.js`, tabel skema di `memory.md`,
+dan `renderItem`/`isiRincian` + CSS di `Index.html` bila label baru perlu ditampilkan.
+Sidebar rincian punya dua area: `areaInformasiDasar()` (A–J kecuali I, plus prioritas N)
+dan `areaPelacakan()` (tabel Aktivitas/Keterangan/Waktu dari `daftarAktivitas()`).
+Kolom N (`isUrgent`) cukup ditampilkan sebagai badge **Dahulukan**, bukan teks biasa.
+
+Modal tambah permintaan punya dua tahap di dalam `#modalFlip` (`#stepPilih` dan `#form`);
+perpindahannya lewat `tampilkanTahap(tahap, arah)` dengan animasi `balik-masuk`/
+`balik-kembali` untuk isi form **dan** `kartu-masuk`/`kartu-kembali` pada `.modal`
+(kartu modal ikut berputar; `perspective` ada di `.overlay`). Jangan menampilkan `#form`
+langsung dari tombol **+ Buat permintaan**.
+
+Pilihan produk lama memakai dropdown kustom (`#pilihProduk`), bukan `<select>` native:
+tombol `#pilihProdukBtn`, panel `#pilihProdukPop` dengan pencarian `#cariProduk`, daftar
+`#pilihProdukOpsi`, dan hidden input `#namaLama` sebagai nilai. Jangan mengembalikannya
+menjadi `<select>`; jumlah produk bisa panjang sehingga butuh area pencarian.
+
+Sebelum memanggil `tetapkanPetugas`, klien wajib memakai `mintaTetapkanPetugas()`:
+bila `urgentBelumTerpilih()` menemukan item urgent lain tanpa petugas, tampilkan
+`#overlayUrgent` (Lewati/Lihat). **Lewati** melanjutkan penugasan tertunda; **Lihat**
+menggambar ulang daftar tanpa filter lalu menambahkan `is-kedip` pada `[data-baris]`
+target (animasi 3 detik). Jangan memanggil `tetapkanPetugas` langsung dari `isiMenuAksi`.

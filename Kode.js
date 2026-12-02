@@ -1,0 +1,769 @@
+// ===== KONFIGURASI =====
+
+const SHEET_PERMINTAAN = "dataMaster";
+const BARIS_AWAL_DATA = 2; // data mulai baris 2 (baris 1 = judul kolom)
+const KOLOM_AKHIR = 14; // kolom A..N (I = created_at, J = handle_by, K..M = waktu pelacakan, N = isUrgent)
+
+// Pemetaan kolom. 1 baris (A sampai H) = 1 data utuh.
+const KOLOM = {
+  nama: 1, // A - nama produk
+  tenggat: 2, // B - tanggal tenggat pengerjaan
+  referensi: 3, // C - URL referensi produk
+  konsep: 4, // D - permintaan konsep khusus
+  jumlah: 5, // E - jumlah konten yang diinginkan
+  status: 6, // F - status ketersediaan konten
+  lokasi: 7, // G - lokasi penyimpanan konten
+  peminta: 8, // H - nama peminta (ads)
+  createdAt: 9, // I - created_at
+  handleBy: 10, // J - petugas yang menangani (Farhan / Arga)
+  handledAt: 11, // K - waktu petugas ditunjuk
+  processingAt: 12, // L - waktu status berubah menjadi Proses
+  successAt: 13, // M - waktu status berubah menjadi Sudah
+  urgent: 14, // N - isUrgent (true = urgent / harus didahulukan)
+};
+
+// Format tampilan kolom waktu pelacakan (K..M)
+const FORMAT_WAKTU = "dd/MM/yyyy HH:mm";
+
+const STATUS_KONTEN = ["Belum", "Proses", "Sudah"];
+
+// Lokasi penyimpanan konten harus di HDD (drive E:), mis. E:\Konten\Video
+const AWALAN_LOKASI = /^e:[\\/]/i;
+
+// Pilihan petugas pengerjaan (kolom J).
+const PETUGAS_TETAP = ["Farhan", "Arga"];
+
+
+// ===== WEB APP =====
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile("Index")
+    .setTitle("Daftar Permintaan Produk")
+    .addMetaTag("viewport", "width=device-width, initial-scale=1")
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function getPermintaan() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+
+  if (!sheet) {
+    return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+  }
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < BARIS_AWAL_DATA) {
+    return { ok: true, items: [] };
+  }
+
+  const timezone = ss.getSpreadsheetTimeZone();
+  const jumlahBaris = lastRow - BARIS_AWAL_DATA + 1;
+
+  const values = sheet.getRange(BARIS_AWAL_DATA, 1, jumlahBaris, KOLOM_AKHIR).getValues();
+  const displays = sheet.getRange(BARIS_AWAL_DATA, 1, jumlahBaris, KOLOM_AKHIR).getDisplayValues();
+
+  const tanggalHariIni = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
+  const todayMs = Date.parse(tanggalHariIni + "T00:00:00Z");
+
+  const items = [];
+  const waktuCreate = []; // created_at (epoch) tiap item, sejajar dengan `items`
+
+  for (let r = 0; r < displays.length; r++) {
+    // Hanya baris yang kolom A-nya terisi yang ditampilkan
+    const nama = String(displays[r][KOLOM.nama - 1]).trim();
+    if (nama === "") continue;
+
+    // Sel tenggat bisa berupa tanggal asli atau teks; keduanya tetap dihitung sisa harinya.
+    let tenggat = String(displays[r][KOLOM.tenggat - 1]).trim();
+    let daysLeft = null;
+
+    const tenggatCell =
+      keTanggal(values[r][KOLOM.tenggat - 1]) ||
+      keTanggal(displays[r][KOLOM.tenggat - 1]);
+
+    if (tenggatCell) {
+      const iso = Utilities.formatDate(tenggatCell, timezone, "yyyy-MM-dd");
+      tenggat = Utilities.formatDate(tenggatCell, timezone, "dd/MM/yyyy");
+      daysLeft = Math.round((Date.parse(iso + "T00:00:00Z") - todayMs) / 86400000);
+    }
+
+    // Hanya URL http/https yang dijadikan tautan
+    const referensiRaw = String(displays[r][KOLOM.referensi - 1]).trim();
+    const referensi = /^https?:\/\//i.test(referensiRaw) ? referensiRaw : "";
+
+    items.push({
+      nama: nama,
+      tenggat: tenggat,
+      daysLeft: daysLeft,
+      referensi: referensi,
+      konsep: String(displays[r][KOLOM.konsep - 1]).trim(),
+      jumlah: String(displays[r][KOLOM.jumlah - 1]).trim(),
+      status: rapikanStatus(displays[r][KOLOM.status - 1]),
+      lokasi: String(displays[r][KOLOM.lokasi - 1]).trim(),
+      peminta: String(displays[r][KOLOM.peminta - 1]).trim(),
+      createdAt: String(displays[r][KOLOM.createdAt - 1]).trim(),
+      handleBy: String(displays[r][KOLOM.handleBy - 1]).trim(),
+      // Waktu pelacakan: null bila sel kosong / belum pernah terjadi
+      handledAt: keWaktu(values[r][KOLOM.handledAt - 1], displays[r][KOLOM.handledAt - 1], timezone),
+      processingAt: keWaktu(values[r][KOLOM.processingAt - 1], displays[r][KOLOM.processingAt - 1], timezone),
+      successAt: keWaktu(values[r][KOLOM.successAt - 1], displays[r][KOLOM.successAt - 1], timezone),
+      urgent: bacaBoolean(values[r][KOLOM.urgent - 1], displays[r][KOLOM.urgent - 1]),
+      // Riwayat produk bernama sama; diisi di bawah dari created_at
+      pernahDibuat: null, // created_at permintaan paling awal (untuk item berulang)
+      kembaliDiminta: null, // created_at permintaan berikutnya (untuk item yang lebih lama)
+      baris: BARIS_AWAL_DATA + r, // nomor baris asli di sheet (untuk cek sinkronisasi)
+    });
+
+    // Jam pada teks tampilan dibuang agar "dd/MM/yyyy HH:mm:ss" tetap terbaca
+    const createdCell =
+      keTanggal(values[r][KOLOM.createdAt - 1]) ||
+      keTanggal(String(displays[r][KOLOM.createdAt - 1]).replace(/\s+\d{1,2}[:.]\d{2}.*$/, ""));
+    waktuCreate.push(createdCell ? createdCell.getTime() : null);
+  }
+
+  // Tandai permintaan berulang: bila ada nama produk yang sama (tanpa beda besar/kecil
+  // huruf), created_at paling awal dianggap permintaan pertama; item dengan created_at
+  // lebih baru mendapat `berulang = true` dan badge "R" di klien.
+  const createdPertama = {};
+  items.forEach(function (item, i) {
+    const ms = waktuCreate[i];
+    if (typeof ms !== "number") return;
+    const kunci = item.nama.toLowerCase();
+    if (!(kunci in createdPertama) || ms < createdPertama[kunci]) createdPertama[kunci] = ms;
+  });
+
+  items.forEach(function (item, i) {
+    const ms = waktuCreate[i];
+    const kunci = item.nama.toLowerCase();
+    item.berulang = typeof ms === "number" && kunci in createdPertama && ms > createdPertama[kunci];
+  });
+
+  // Riwayat produk bernama sama untuk pelacakan aktivitas:
+  // - item berulang mendapat `pernahDibuat` = created_at permintaan paling awal
+  // - item yang lebih lama mendapat `kembaliDiminta` = created_at permintaan
+  //   berikutnya yang lebih baru ("Kembali diminta untuk dibuat").
+  const kelompokCreated = {};
+  items.forEach(function (item, i) {
+    const ms = waktuCreate[i];
+    if (typeof ms !== "number") return;
+    const kunci = item.nama.toLowerCase();
+    if (!kelompokCreated[kunci]) kelompokCreated[kunci] = [];
+    kelompokCreated[kunci].push({ item: item, ms: ms });
+  });
+
+  Object.keys(kelompokCreated).forEach(function (kunci) {
+    const daftar = kelompokCreated[kunci].sort(function (a, b) {
+      return a.ms - b.ms;
+    });
+
+    daftar.forEach(function (baris, i) {
+      if (i > 0) baris.item.pernahDibuat = keWaktuDariMs(daftar[0].ms, timezone);
+      if (i < daftar.length - 1) baris.item.kembaliDiminta = keWaktuDariMs(daftar[i + 1].ms, timezone);
+    });
+  });
+
+  // Urutkan: sisa waktu paling sedikit di atas (yang tanpa tanggal di bawah),
+  // lalu jumlah konten terbanyak lebih dulu.
+  items.sort(function (a, b) {
+    // Permintaan urgent selalu di atas, termasuk yang tanpa tenggat
+    if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+
+    const aAdaTenggat = a.daysLeft !== null;
+    const bAdaTenggat = b.daysLeft !== null;
+
+    if (aAdaTenggat !== bAdaTenggat) return aAdaTenggat ? -1 : 1;
+    if (aAdaTenggat && a.daysLeft !== b.daysLeft) return a.daysLeft - b.daysLeft;
+
+    return angkaDariTeks(b.jumlah) - angkaDariTeks(a.jumlah);
+  });
+
+  return { ok: true, items: items };
+}
+
+// Menyeragamkan status menjadi Belum / Proses / Sudah
+function rapikanStatus(nilai) {
+  const teks = String(nilai || "").trim();
+  if (teks === "") return "";
+
+  const cocok = STATUS_KONTEN.filter(function (status) {
+    return status.toLowerCase() === teks.toLowerCase();
+  })[0];
+
+  return cocok || teks;
+}
+
+// Baca sel boolean (N isUrgent). Nilai sel bisa true asli atau teks TRUE/ya/1/v.
+function bacaBoolean(nilai, teksTampil) {
+  if (nilai === true) return true;
+
+  const teks = String(teksTampil == null ? nilai || "" : teksTampil).trim().toLowerCase();
+  return ["true", "ya", "yes", "1", "v", "\u2713"].indexOf(teks) !== -1;
+}
+
+// Baca sel waktu pelacakan (K/L/M): Date asli atau teks. Hasil { teks, ms } atau null bila kosong.
+function keWaktu(nilai, teksTampil, timezone) {
+  if (nilai instanceof Date && !isNaN(nilai.getTime())) {
+    return {
+      teks: Utilities.formatDate(nilai, timezone, FORMAT_WAKTU),
+      ms: nilai.getTime(),
+    };
+  }
+
+  const teks = String(teksTampil || "").trim();
+  if (teks === "") return null;
+
+  const cadangan = keTanggal(teks);
+  return { teks: teks, ms: cadangan ? cadangan.getTime() : null };
+}
+
+// Ubah epoch milidetik menjadi bentuk waktu pelacakan { teks, ms }
+function keWaktuDariMs(ms, timezone) {
+  if (typeof ms !== "number") return null;
+
+  return {
+    teks: Utilities.formatDate(new Date(ms), timezone, FORMAT_WAKTU),
+    ms: ms,
+  };
+}
+
+// Ambil angka pertama pada teks jumlah, mis. "3 video" -> 3, "1.000" -> 1000
+function angkaDariTeks(nilai) {
+  const teks = String(nilai || "").replace(/\./g, "");
+  const cocok = teks.match(/\d+/);
+  return cocok ? parseInt(cocok[0], 10) : 0;
+}
+
+// Baca nilai sel sebagai tanggal: Date, dd/MM/yyyy, yyyy-MM-dd, atau teks tanggal lain.
+function keTanggal(nilai) {
+  if (nilai instanceof Date && !isNaN(nilai.getTime())) return nilai;
+  if (typeof nilai !== "string") return null;
+
+  const teks = nilai.trim();
+  if (teks === "") return null;
+
+  // dd/MM/yyyy atau dd/MM/yy (mis. 23/11/26)
+  let cocok = teks.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/);
+  if (cocok) {
+    const hari = +cocok[1];
+    const bulan = +cocok[2];
+    let tahun = +cocok[3];
+
+    if (cocok[3].length === 2) tahun += tahun < 70 ? 2000 : 1900;
+    if (hari < 1 || hari > 31 || bulan < 1 || bulan > 12) return null;
+
+    return new Date(Date.UTC(tahun, bulan - 1, hari));
+  }
+
+  cocok = teks.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (cocok) {
+    return new Date(Date.UTC(+cocok[1], +cocok[2] - 1, +cocok[3]));
+  }
+
+  const cadangan = new Date(teks);
+  return isNaN(cadangan.getTime()) ? null : cadangan;
+}
+
+
+// ===== TAMBAH PERMINTAAN DARI WEB APP =====
+
+// Pilihan advertiser pemohon (kolom H). Selain ini lewat opsi "Lainnya".
+const PEMINTA_TETAP = ["rendi", "yanca", "rama", "ari", "kiki"];
+
+function tambahPermintaan(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+
+  if (!sheet) {
+    return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+  }
+
+  const nama = String((data && data.nama) || "").trim();
+  if (nama === "") {
+    return { ok: false, message: "Nama produk wajib diisi." };
+  }
+
+  // Permintaan urgent (N) tidak wajib punya tenggat
+  const urgent = bacaBoolean(data && data.urgent);
+
+  const tenggatTeks = String((data && data.tenggat) || "").trim();
+  let tenggat = null;
+
+  if (tenggatTeks !== "") {
+    tenggat = keTanggal(tenggatTeks);
+    if (!tenggat) {
+      return { ok: false, message: "Tanggal tenggat harus dalam format tanggal/bulan/tahun, mis. 23/11/26." };
+    }
+
+    // Tenggat paling cepat H+2 (sama dengan aturan di sheet)
+    const minimum = tenggatMinimum();
+    if (isoDariTanggal(tenggat) < minimum) {
+      return {
+        ok: false,
+        message:
+          "Tenggat paling cepat H+2, yaitu " +
+          minimum.split("-").reverse().join("/") +
+          ".",
+      };
+    }
+  } else if (!urgent) {
+    return {
+      ok: false,
+      message: "Tenggat wajib diisi, atau centang Urgent bila dibutuhkan segera.",
+    };
+  }
+
+  // Baris baru tepat di bawah data terakhir agar baris tetap bersambung
+  const baris = Math.max(sheet.getLastRow() + 1, BARIS_AWAL_DATA);
+
+  // Kuantitas hanya angka 1 sampai 6
+  const kuantitas = parseInt(String((data && data.jumlah) || ""), 10);
+  if (isNaN(kuantitas) || kuantitas < 1 || kuantitas > 6) {
+    return { ok: false, message: "Kuantitas konten harus angka 1 sampai 6." };
+  }
+
+  const referensi = String((data && data.referensi) || "").trim();
+
+  // Peminta tetap disimpan huruf kecil sesuai daftar; selain itu disimpan apa adanya
+  const pemintaInput = String((data && data.peminta) || "").trim();
+  const pemintaTetap = PEMINTA_TETAP.filter(function (nama) {
+    return nama === pemintaInput.toLowerCase();
+  })[0];
+  const peminta = pemintaTetap || pemintaInput || "-";
+
+  const nilai = [
+    nama,
+    tenggat || "", // B kosong bila urgent tanpa tenggat
+    referensi,
+    String((data && data.konsep) || "").trim(),
+    kuantitas,
+    rapikanStatus((data && data.status) || "") || "Belum",
+    String((data && data.lokasi) || "").trim(),
+    peminta,
+    new Date(), // created_at otomatis
+    "", // handleBy (J) diisi lewat aksi cepat di halaman
+    "", // handled_at (K) diisi otomatis saat petugas ditunjuk
+    "", // processing_at (L) diisi otomatis saat status menjadi Proses
+    "", // success_at (M) diisi otomatis saat status menjadi Sudah
+    urgent, // isUrgent (N)
+  ];
+
+  const range = sheet.getRange(baris, 1, 1, KOLOM_AKHIR);
+  range.setValues([nilai]);
+
+  // Format tanggal agar tetap terbaca dd/MM/yyyy dan created_at dengan jam
+  if (tenggat) sheet.getRange(baris, KOLOM.tenggat).setNumberFormat("dd/MM/yyyy");
+  sheet.getRange(baris, KOLOM.createdAt).setNumberFormat("dd/MM/yyyy HH:mm:ss");
+
+  return { ok: true, baris: baris };
+}
+
+
+// ===== UBAH / HAPUS PERMINTAAN DARI WEB APP =====
+
+// Menyunting isian form (A..E, H, N) pada satu baris. Status (F), lokasi (G),
+// created_at (I), handle_by (J), dan waktu pelacakan (K..M) tidak disentuh karena
+// punya alur sendiri (aksi cepat status / tetapkan petugas).
+function ubahPermintaan(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+
+  if (!sheet) {
+    return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+  }
+
+  const nomor = parseInt(data && data.baris, 10);
+  if (isNaN(nomor) || nomor < BARIS_AWAL_DATA || nomor > sheet.getLastRow()) {
+    return { ok: false, message: "Baris permintaan tidak valid." };
+  }
+
+  // Hanya baris yang kolom A-nya terisi yang dianggap data permintaan
+  if (String(sheet.getRange(nomor, KOLOM.nama).getDisplayValue()).trim() === "") {
+    return { ok: false, message: "Baris tersebut bukan data permintaan." };
+  }
+
+  const nama = String((data && data.nama) || "").trim();
+  if (nama === "") {
+    return { ok: false, message: "Nama produk wajib diisi." };
+  }
+
+  // Permintaan urgent (N) tidak wajib punya tenggat
+  const urgent = bacaBoolean(data && data.urgent);
+
+  const tenggatTeks = String((data && data.tenggat) || "").trim();
+  let tenggat = null;
+
+  if (tenggatTeks !== "") {
+    tenggat = keTanggal(tenggatTeks);
+    if (!tenggat) {
+      return { ok: false, message: "Tanggal tenggat harus dalam format tanggal/bulan/tahun, mis. 23/11/26." };
+    }
+
+    // Tenggat lama boleh dipertahankan walau sudah kurang dari H+2 (mis. item yang
+    // tinggal sehari); tanggal yang benar-benar diubah tetap harus H+2.
+    const timezone = ss.getSpreadsheetTimeZone();
+    const isoBaru = Utilities.formatDate(tenggat, timezone, "yyyy-MM-dd");
+
+    const selTenggat = sheet.getRange(nomor, KOLOM.tenggat);
+    const nilaiLama = selTenggat.getValue();
+    let isoLama = "";
+
+    if (nilaiLama instanceof Date && !isNaN(nilaiLama.getTime())) {
+      isoLama = Utilities.formatDate(nilaiLama, timezone, "yyyy-MM-dd");
+    } else {
+      const tenggatLama = keTanggal(selTenggat.getDisplayValue());
+      if (tenggatLama) isoLama = isoDariTanggal(tenggatLama);
+    }
+
+    const minimum = tenggatMinimum();
+
+    if (isoBaru !== isoLama && isoBaru < minimum) {
+      return {
+        ok: false,
+        message:
+          "Tenggat paling cepat H+2, yaitu " +
+          minimum.split("-").reverse().join("/") +
+          ".",
+      };
+    }
+  } else if (!urgent) {
+    return {
+      ok: false,
+      message: "Tenggat wajib diisi, atau centang Urgent bila dibutuhkan segera.",
+    };
+  }
+
+  const kuantitas = parseInt(String((data && data.jumlah) || ""), 10);
+  if (isNaN(kuantitas) || kuantitas < 1 || kuantitas > 6) {
+    return { ok: false, message: "Kuantitas konten harus angka 1 sampai 6." };
+  }
+
+  const referensi = String((data && data.referensi) || "").trim();
+
+  // Peminta tetap disimpan huruf kecil sesuai daftar; selain itu disimpan apa adanya
+  const pemintaInput = String((data && data.peminta) || "").trim();
+  const pemintaTetap = PEMINTA_TETAP.filter(function (pilihan) {
+    return pilihan === pemintaInput.toLowerCase();
+  })[0];
+  const peminta = pemintaTetap || pemintaInput;
+
+  sheet.getRange(nomor, KOLOM.nama).setValue(nama);
+
+  if (tenggat) {
+    sheet.getRange(nomor, KOLOM.tenggat).setValue(tenggat).setNumberFormat("dd/MM/yyyy");
+  } else {
+    sheet.getRange(nomor, KOLOM.tenggat).clearContent();
+  }
+
+  sheet.getRange(nomor, KOLOM.referensi).setValue(referensi);
+  sheet.getRange(nomor, KOLOM.konsep).setValue(String((data && data.konsep) || "").trim());
+  sheet.getRange(nomor, KOLOM.jumlah).setValue(kuantitas);
+  sheet.getRange(nomor, KOLOM.peminta).setValue(peminta);
+  sheet.getRange(nomor, KOLOM.urgent).setValue(urgent);
+
+  return { ok: true, baris: nomor };
+}
+
+// Menghapus satu baris permintaan dari sheet
+function hapusPermintaan(baris) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+
+  if (!sheet) {
+    return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+  }
+
+  const nomor = parseInt(baris, 10);
+  if (isNaN(nomor) || nomor < BARIS_AWAL_DATA || nomor > sheet.getLastRow()) {
+    return { ok: false, message: "Baris permintaan tidak valid." };
+  }
+
+  const nama = String(sheet.getRange(nomor, KOLOM.nama).getDisplayValue()).trim();
+  if (nama === "") {
+    return { ok: false, message: "Baris tersebut bukan data permintaan." };
+  }
+
+  sheet.deleteRow(nomor);
+
+  return { ok: true, baris: nomor, nama: nama };
+}
+
+
+// Tanggal minimum (H+2) menurut zona waktu spreadsheet, format yyyy-MM-dd
+function tenggatMinimum() {
+  const timezone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const hariIni = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
+  const batas = new Date(hariIni + "T00:00:00Z");
+  batas.setUTCDate(batas.getUTCDate() + 2);
+  return isoDariTanggal(batas);
+}
+
+// Format Date menjadi yyyy-MM-dd berdasarkan komponen UTC-nya
+function isoDariTanggal(tanggal) {
+  const bulan = String(tanggal.getUTCMonth() + 1).padStart(2, "0");
+  const hari = String(tanggal.getUTCDate()).padStart(2, "0");
+  return tanggal.getUTCFullYear() + "-" + bulan + "-" + hari;
+}
+
+
+// ===== UBAH STATUS DARI WEB APP =====
+
+// Ubah status lewat aksi cepat di web app. Hanya boleh bergeser satu langkah
+// supaya urutannya tetap Belum -> Proses -> Sudah (tidak boleh melompat).
+function ubahStatus(baris, statusBaru, lokasi) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+
+  if (!sheet) {
+    return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+  }
+
+  const nomor = parseInt(baris, 10);
+  if (isNaN(nomor) || nomor < BARIS_AWAL_DATA || nomor > sheet.getLastRow()) {
+    return { ok: false, message: "Baris permintaan tidak valid." };
+  }
+
+  const target = rapikanStatus(statusBaru);
+  const indexTarget = STATUS_KONTEN.indexOf(target);
+  if (indexTarget === -1) {
+    return { ok: false, message: "Status harus Belum, Proses, atau Sudah." };
+  }
+
+  // Baris yang kolom statusnya masih kosong dianggap Belum
+  const sekarang =
+    rapikanStatus(sheet.getRange(nomor, KOLOM.status).getDisplayValue()) || "Belum";
+  const indexSekarang = STATUS_KONTEN.indexOf(sekarang);
+
+  // Permintaan yang belum ditangani siapa pun tidak boleh berpindah status
+  const petugas = String(
+    sheet.getRange(nomor, KOLOM.handleBy).getDisplayValue()
+  ).trim();
+  if (sekarang === "Belum" && petugas === "") {
+    return {
+      ok: false,
+      message: "Tetapkan petugas (Ditangani oleh) terlebih dahulu sebelum mengubah status.",
+    };
+  }
+
+  if (indexSekarang === -1) {
+    return {
+      ok: false,
+      message: 'Status saat ini belum dikenali. Ubah manual di sheet menjadi Belum, Proses, atau Sudah.',
+    };
+  }
+
+  if (Math.abs(indexTarget - indexSekarang) > 1) {
+    return {
+      ok: false,
+      message: "Status hanya bisa diubah satu langkah: Belum → Proses → Sudah.",
+    };
+  }
+
+  // Proses -> Sudah wajib menyertakan lokasi penyimpanan di HDD (drive E:)
+  if (indexSekarang === 1 && indexTarget === 2) {
+    const lokasiBaru = String(lokasi || "").trim();
+
+    if (lokasiBaru === "") {
+      return {
+        ok: false,
+        message: "Lokasi penyimpanan konten wajib diisi sebelum status menjadi Sudah.",
+      };
+    }
+
+    if (!AWALAN_LOKASI.test(lokasiBaru)) {
+      return {
+        ok: false,
+        message:
+          "Ups, tampaknya lokasi tujuan bukanlah folder di HDD, pastikan file sudah berada di HDD ya!",
+      };
+    }
+
+    sheet.getRange(nomor, KOLOM.lokasi).setValue(lokasiBaru);
+  }
+
+  if (indexTarget !== indexSekarang) {
+    sheet.getRange(nomor, KOLOM.status).setValue(target);
+    catatWaktu(sheet, nomor, indexTarget, indexSekarang);
+  }
+
+  return { ok: true, baris: nomor, status: target };
+}
+
+// Mencatat waktu transisi status ke kolom K..M supaya pelacakan aktivitas terisi
+// otomatis. Saat status mundur satu langkah, waktu status yang ditinggalkan dihapus.
+function catatWaktu(sheet, nomor, indexBaru, indexLama) {
+  const sekarang = new Date();
+
+  if (indexLama === 2 && indexBaru < 2) {
+    sheet.getRange(nomor, KOLOM.successAt).clearContent();
+  }
+  if (indexLama === 1 && indexBaru === 0) {
+    sheet.getRange(nomor, KOLOM.processingAt).clearContent();
+  }
+
+  if (indexBaru === 1) {
+    sheet.getRange(nomor, KOLOM.processingAt).setValue(sekarang).setNumberFormat(FORMAT_WAKTU);
+  }
+
+  if (indexBaru === 2) {
+    // Belum -> Sudah memang diblokir, tetapi bila sel L kosong (mis. diisi manual)
+    // waktu proses tetap diisi agar urutan pelacakan tidak berlubang.
+    if (!sheet.getRange(nomor, KOLOM.processingAt).getValue()) {
+      sheet.getRange(nomor, KOLOM.processingAt).setValue(sekarang).setNumberFormat(FORMAT_WAKTU);
+    }
+    sheet.getRange(nomor, KOLOM.successAt).setValue(sekarang).setNumberFormat(FORMAT_WAKTU);
+  }
+}
+
+
+// ===== TETAPKAN PETUGAS (handle_by) DARI WEB APP =====
+
+// Menyimpan nama petugas ke kolom J. Hanya Farhan / Arga yang diterima.
+function tetapkanPetugas(baris, petugas) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+
+  if (!sheet) {
+    return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+  }
+
+  const nomor = parseInt(baris, 10);
+  if (isNaN(nomor) || nomor < BARIS_AWAL_DATA || nomor > sheet.getLastRow()) {
+    return { ok: false, message: "Baris permintaan tidak valid." };
+  }
+
+  const nama = String(petugas || "").trim();
+  const cocok = PETUGAS_TETAP.filter(function (pilihan) {
+    return pilihan.toLowerCase() === nama.toLowerCase();
+  })[0];
+
+  if (!cocok) {
+    return { ok: false, message: "Petugas harus Farhan atau Arga." };
+  }
+
+  sheet.getRange(nomor, KOLOM.handleBy).setValue(cocok);
+  // Waktu penunjukan petugas dicatat untuk pelacakan aktivitas (K)
+  sheet.getRange(nomor, KOLOM.handledAt).setValue(new Date()).setNumberFormat(FORMAT_WAKTU);
+
+  return { ok: true, baris: nomor, handleBy: cocok };
+}
+
+
+// ===== VALIDASI DEADLINE DI SHEET =====
+
+function onEdit(e) {
+  if (!e || !e.range) return;
+
+  const range = e.range;
+  const sheet = range.getSheet();
+
+  // Target hanya sheet SHEET_PERMINTAAN
+  if (sheet.getName() !== SHEET_PERMINTAAN) return;
+
+  // Target hanya kolom B (tenggat) mulai baris 2
+  if (
+    range.getColumn() > KOLOM.tenggat ||
+    range.getLastColumn() < KOLOM.tenggat ||
+    range.getLastRow() < BARIS_AWAL_DATA
+  ) return;
+
+  const timezone = e.source.getSpreadsheetTimeZone();
+
+  // Tanggal hari ini
+  const today = Utilities.formatDate(
+    new Date(),
+    timezone,
+    "yyyy-MM-dd"
+  );
+
+  // Menghitung tanggal minimum H+2
+  const minDate = new Date(today + "T00:00:00Z");
+  minDate.setUTCDate(minDate.getUTCDate() + 2);
+
+  const minimum = minDate.toISOString().substring(0, 10);
+
+  const startRow = Math.max(BARIS_AWAL_DATA, range.getRow());
+  const endRow = range.getLastRow();
+
+  const invalidCells = [];
+
+  // Memeriksa tanggal yang baru dimasukkan
+  for (let row = startRow; row <= endRow; row++) {
+    const cell = sheet.getRange(row, KOLOM.tenggat);
+    const value = cell.getValue();
+
+    if (value === "") continue;
+
+    let invalid = false;
+
+    // Input harus berupa tanggal
+    if (!(value instanceof Date) || isNaN(value.getTime())) {
+      invalid = true;
+    } else {
+      const inputDate = Utilities.formatDate(
+        value,
+        timezone,
+        "yyyy-MM-dd"
+      );
+
+      // Menolak semua tanggal sebelum H+2
+      if (inputDate < minimum) {
+        invalid = true;
+      }
+    }
+
+    if (invalid) {
+      invalidCells.push(cell);
+    }
+  }
+
+  // Hapus tanggal yang tidak memenuhi syarat
+  if (invalidCells.length > 0) {
+
+    invalidCells.forEach(cell => {
+      cell.clearContent();
+    });
+
+    // Tampilkan notifikasi
+    e.source.toast(
+      "Ups, deadline yang kamu tentukan tidak dapat terpenuhi. coba masukan deadline H+2 dari hari ini!",
+      "Deadline Tidak Valid",
+      8
+    );
+  }
+}
+
+
+// AKTIVASI DATE PICKER
+function aktifkanDatePicker() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+
+  if (!sheet) {
+    SpreadsheetApp.getUi().alert(
+      'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan!'
+    );
+    return;
+  }
+
+  const range = sheet.getRange(
+    "B" + BARIS_AWAL_DATA + ":B" + sheet.getMaxRows()
+  );
+
+  range.setNumberFormat("dd/MM/yyyy");
+
+  const rule = SpreadsheetApp.newDataValidation()
+    .requireDate()
+    .setAllowInvalid(true)
+    .setHelpText(
+      "Deadline minimal H+2 dari hari ini."
+    )
+    .build();
+
+  range.setDataValidation(rule);
+
+  SpreadsheetApp.getUi().alert(
+    "Date Picker berhasil diaktifkan pada kolom B sheet " +
+      SHEET_PERMINTAAN +
+      "!"
+  );
+}
