@@ -30,13 +30,33 @@ Data mulai baris 2. Baris 1 = judul kolom. 1 baris A–H = 1 data utuh.
 | L | `processing_at` | Waktu status berubah menjadi `Proses`; diisi otomatis oleh `ubahStatus` |
 | M | `success_at` | Waktu status berubah menjadi `Sudah`; diisi otomatis oleh `ubahStatus` |
 | N | `isUrgent` | Boolean; `TRUE` = urgent / dibutuhkan segera. Boleh tanpa tenggat dan selalu diurutkan paling atas |
+| O | `request_id` | UUID tetap tiap permintaan; diindeks lewat `siapkanIndeksDanSheetKonten()` untuk data lama |
+
+Sheet `dataKonten` menampung satu baris per konten: `content_id`, `request_id`, `nama_konten`,
+`status`, `petugas`, `processing_at`, `success_at`, dan `lokasi`. Baris konten dibuat saat
+permintaan masuk status **Proses**. Fungsi `siapkanIndeksDanSheetKonten()` mengisi ID pada
+permintaan lama dan membuat data konten untuk permintaan lama berstatus Proses/Sudah yang
+memiliki waktu `processing_at`. Dari modal daftar konten, petugas dapat mencatat progres
+sebagian: konten terpilih ditandai Sudah, dengan lokasi HDD atau label `Sebagian rampung`.
+Jika pilihan mencakup semua konten, konfirmasi penyelesaian meminta lokasi HDD dan mengubah
+status master ke Sudah. Waktu rampung per konten tampil dalam pelacakan aktivitas.
 
 Pemetaan kolom ada di konstanta `KOLOM` (1 = A) di `Kode.js`, bukan di HTML.
 Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
 `onEdit`, dan `aktifkanDatePicker`.
 
 ## Perilaku saat ini
-- `getPermintaan()` mengembalikan `{ ok, items: [{ nama, tenggat, daysLeft, referensi, konsep, jumlah, status, lokasi, peminta, createdAt, handleBy, handledAt, processingAt, successAt, urgent, berulang, pernahDibuat, kembaliDiminta, baris }] }`.
+- Pada sidebar rincian, chip **Jumlah** dapat diklik untuk membuka modal daftar nama konten.
+  Nama dibentuk dari tanggal `processingAt` (kolom L) dalam format `ddMMyy`, singkatan petugas
+  maksimal 4 karakter (`Farhan` → `frhn`, `Arga` → `arga`), nama produk, dan urutan `C1` sampai
+  jumlah konten. Bila petugas belum ditetapkan, waktu Proses
+  belum ada, atau jumlah tidak terbaca, modal menampilkan “Belum ada satupun konten direncanakan untuk dibuat”.
+- `getPermintaan(mode)` mengembalikan `{ ok, items: [...], produk: [nama unik] }`.
+  `mode` = `"aktif"` (default, status bukan `Sudah`), `"selesai"` (hanya `Sudah`), atau
+  `"semua"` (seluruh status, khusus halaman performa). Penyaringan dilakukan setelah
+  `berulang`/riwayat dihitung dari seluruh baris, jadi badge tidak berubah. `produk` =
+  nama unik seluruh data untuk dropdown produk lama (tanpa data utuh).
+  Item berisi `{ nama, tenggat, daysLeft, referensi, konsep, jumlah, status, lokasi, peminta, createdAt, handleBy, handledAt, processingAt, successAt, urgent, berulang, pernahDibuat, kembaliDiminta, baris }`.
   `berulang` = `true` bila ada baris lain dengan nama produk sama (tanpa beda besar/kecil
   huruf) yang `created_at`-nya lebih awal; dipakai untuk badge **R** (lihat di bawah).
   `baris` = nomor baris asli di sheet, praktis untuk mencocokkan item dengan baris spreadsheet.
@@ -63,7 +83,8 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   Tahap pertama memilih **Produk baru** (nama produk diketik) atau **Produk yang sudah
   ada** (pilihan produk memakai dropdown kustom `#pilihProduk`, bukan `<select>` native:
   tombol `#pilihProdukBtn` + panel `#pilihProdukPop` berisi kotak pencarian `#cariProduk`
-  dan daftar `#pilihProdukOpsi` dari `daftarProduk()` = nama unik `semuaItem`; nilai
+  dan daftar `#pilihProdukOpsi` dari `daftarProduk()` = nama unik `semuaProduk`
+  (kiriman server `produk` dari seluruh data, jadi produk yang sudah selesai tetap ada); nilai
   tersimpan di hidden input `#namaLama`. Tombol **Produk yang sudah ada** nonaktif bila
   belum ada produk tercatat). Perpindahan tahap memakai flip: isi form (`balik-masuk` /
   `balik-kembali`) **dan** kartu modalnya berputar (`.modal.kartu-masuk` /
@@ -84,6 +105,26 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   `tenggatMinimum()` (H+2 menurut zona waktu spreadsheet) — karena penulisan oleh script
   tidak memicu `onEdit`. Bila ceklis urgent dicentang, date picker dikosongkan +
   dinonaktifkan dan tenggat tidak diwajibkan (klien maupun server).
+- Form **Produk baru** punya gerbang duplikat sebelum data dikirim. `cariPermintaanKembar()`
+  mencari item lain di `semuaItem` yang nama produknya **mirip** (bukan harus identik) atau
+  link referensinya sama (`kunciReferensi`: tanpa protokol/www, query/hash, garis miring
+  akhir). Kemiripan nama dihitung `kemiripanNama()` (0..1) setelah `kunciNama()` menormalkan
+  huruf kecil + tanda baca jadi spasi: skor 1 bila persis, 0,95 bila semua kata nama pendek
+  ada di nama panjang, selain itu `diceBigram()`. Gerbang aktif bila skor ≥ `AMBANG_MIRIP`
+  (0,66). Bila ada beberapa kandidat, skor tertinggi menang dan baris paling awal jadi
+  penentu seri.
+  Pemberitahuan `#overlayDuplikat` (`.duplikat-overlay`, `z-index: 80`, di atas form permintaan
+  dan peringatan urgent) menampilkan kartu permintaan lama (`.dup-kartu`, gaya kartu grid tapi
+  tidak bisa diklik, plus tautan referensi) dengan dua pilihan: **Batalkan permintaan** (form
+  ikut ditutup, Escape juga) dan **Produk ini berbeda**. Pilihan kedua membuka tahap input link
+  referensi (`#formDuplikat`) sambil kartu tetap terlihat; link wajib diawali `http(s)`.
+  Bila link itu sama dengan link item lama, tahap hasil menampilkan “Produk terdeteksi sudah
+  pernah diajukan oleh {pemohon} dengan nama produk {nama}” dan permintaan dibatalkan. Bila
+  link berbeda, link itu ditulis ke form lalu `kirimPermintaan(data)` mengirim tanpa cek ulang.
+  Mode **Produk yang sudah ada** sengaja tidak melewati gerbang ini karena memang untuk konten
+  lanjutan. Pengecekan hanya di klien atas `dataDuplikat()` (= daftar yang termuat + arsip
+  selesai bila sudah dimuat; daftar utama tidak memuat `Sudah`), tanpa perubahan di
+  `Kode.js`.
 - Permintaan berulang: `getPermintaan()` mengelompokkan item per nama produk
   (`nama.toLowerCase()`) dan membandingkan `created_at` (kolom I). Item dengan
   `created_at` paling awal = permintaan pertama; item yang lebih baru diberi
@@ -115,24 +156,44 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   **Lihat** mengosongkan pencarian + filter, menggambar ulang daftar, menggulir ke produk
   urgent (`[data-baris]`) dan memberinya kelas `is-kedip` (animasi `kedip-baris` /
   `kedip-kartu`, 5 × 0,6 s = ±3 detik, lalu kelas dilepas). Escape = Lewati.
+- Daftar utama hanya memuat permintaan aktif: `load()` memanggil `getPermintaan(modeDaftar)`
+  dengan mode `aktif` (Belum/Proses); hasil per mode disimpan di `cacheDaftar`.
+  Tombol ikon checklist `#openSelesai` (di sebelah tombol Performa) memuat mode `selesai`
+  (hanya `Sudah`) dan menyala (`.is-aktif`); klik lagi kembali ke daftar aktif. Pilihan
+  tampilan list/grid, pencarian, dan filter tetap berlaku di kedua daftar; `gantiView`
+  hanya menggambar ulang dari `semuaItem` yang sedang dimuat.
+- Daftar (aktif maupun selesai) diberi pagination: maksimal `perHalaman` (default 20)
+  baris per halaman. Kontrol `.pager` (fungsi `buatPager()`) berisi info halaman, tombol
+  ←/→, dan `select.pager-ukuran` dengan pilihan **20 / 50 / 100** per halaman di sebelah
+  navigasi. Pemotongan dilakukan setelah `cocokFilter()` + `urutkanItem()`, jadi hasil
+  filter/pencarian ikut berhalaman. `halamanAktif` direset ke 1 saat pencarian, filter,
+  mode aktif/selesai, atau ukuran halaman berubah. Memilih ukuran lain memunculkan
+  `window.confirm` “Semakin banyak data yang ditampilkan maka sistem berpotensi akan
+  semakin lambat, apakah kamu yakin?”; bila dibatalkan nilai select dikembalikan.
 - Di bawah baris jumlah (`#count`) dan sebelum garis atas daftar ada toolbar `.tools`:
   input pencarian `#cari` (placeholder "Cari di semua data…") + tombol `#tombolFilter`.
   Pencarian bebas mencocokkan semua teks satu baris (`teksCari(item)`): nama, konsep,
   referensi, jumlah, status, lokasi, pemohon, petugas, tenggat, dan teks waktu K–M.
-  Tombol filter membuka popover `.filter-pop` berisi tiga kelompok chip
+  Tombol filter membuka popover `.filter-pop` berisi empat kelompok chip
   (`data-grup` + `data-nilai`): **Urutan waktu** (`Default` / `Terdekat (asc)` /
   `Terjauh (desc)`, berdasarkan `daysLeft`), **Ditangani oleh** (`Semua`/`Farhan`/`Arga`/
-  `Belum ada` — nilai `none`, khusus baris yang kolom J-nya kosong),
-  dan **Status** (`Semua`/`Belum`/`Proses`/`Sudah`). Filter dijalankan di klien atas
-  `semuaItem` lalu `gambarDaftar()` menggambar ulang tanpa request baru; jumlah tampil
-  sebagai `x dari y permintaan`. Tombol filter menghitung filter aktif (`Filter · n`,
-  kelas `.is-aktif`). **Reset** mengosongkan pencarian + ketiga filter. Popover tertutup
-  saat klik di luar `.filter-wrap`, Escape, atau klik tombol filter lagi.
+  `Belum ada` — nilai `none`, khusus baris yang kolom J-nya kosong), **Pemohon**
+  (`Semua`/`Rendi`/`Yanca`/`Rama`/`Ari`/`Kiki`/`Lainnya` — `__lain__` = pemohon di luar
+  `PEMOHON`/`PEMINTA_TETAP`, sedangkan pemohon kosong tidak termasuk), dan **Status**
+  (`Semua`/`Belum`/`Proses`/`Sudah`). Chip status `Sudah` otomatis membuka daftar selesai;
+  `Belum`/`Proses` kembali ke daftar aktif. Filter dijalankan di klien atas `semuaItem`
+  lalu `gambarDaftar()` menggambar ulang tanpa request baru; jumlah tampil sebagai
+  `x dari y permintaan` (`permintaan selesai` di daftar selesai). Tombol filter menghitung
+  filter aktif (`Filter · n`, kelas `.is-aktif`). **Reset** mengosongkan pencarian + empat
+  filter. Popover tertutup saat klik di luar `.filter-wrap`, Escape, atau klik tombol
+  filter lagi.
 - Di `.top-actions`, di kiri `.view-switch`, ada tombol ikon **Performa** (`#openPerforma`,
   ikon bar chart). Klik memanggil `bukaPerforma()`: `header#headerDaftar` dan `#app`
   disembunyikan, `section#performa` ditampilkan (judul **Performa** + tombol `← Kembali`
-  `#tutupPerforma`); Escape juga kembali ke daftar. Halaman ini dihitung di klien dari
-  `semuaItem`, tanpa fungsi server baru: `ringkasanPerforma()` hanya memakai item berstatus
+  `#tutupPerforma`); Escape juga kembali ke daftar. Bila cache `getPermintaan("semua")`
+  belum ada, `bukaPerforma()` memuatnya dulu (count "Memuat data…"). Halaman ini dihitung
+  di klien dari `dataPerforma()` (= cache `semua`), tanpa fungsi server baru:
+  `ringkasanPerforma()` hanya memakai item berstatus
   `Sudah` yang kolom J-nya terisi, menjumlahkan qty (`angkaKonten`, aturannya sama dengan
   `angkaDariTeks` di server) per petugas, urut total terbesar. Isi: bar chart `.perf-chart`
   (batang vertikal 150px, warna mengikuti badge petugas, tinggi relatif terhadap petugas
@@ -341,6 +402,24 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
    sedangkan hapus memakai konfirmasi (`#overlayHapus`) lalu `hapusPermintaan`
    (`deleteRow`). Status, lokasi, petugas, dan waktu pelacakan sengaja tetap hanya bisa
    diubah lewat alur yang sudah ada.
+24. Form produk baru diberi gerbang duplikat: nama produk yang **mirip** dengan yang sudah
+   pernah diminta (skor kemiripan ≥ 0,66, bukan hanya identik) atau link referensi yang sama
+   memunculkan modal berisi kartu permintaan lama, dengan pilihan batalkan atau “produk ini
+   berbeda”. Pilihan berbeda wajib mengisi link referensi; link
+   yang sama dengan data lama = produk sama (permintaan dibatalkan dengan pesan pemohon &
+   nama produk lama), link berbeda = permintaan dikirim memakai link baru itu. Ditaruh di
+   klien karena `semuaItem` sudah memuat seluruh data dan mode produk lama harus tetap bisa
+   mengulang produk yang sama.
+25. Daftar utama tidak lagi memuat seluruh spreadsheet: `getPermintaan(mode)` menyaring di
+   server (`aktif` = Belum/Proses, `selesai` = Sudah, `semua` = untuk performa) supaya data
+   ribuan yang selesai tidak terkirim ke klien. Nama produk seluruh data tetap dikirim
+   sebagai `produk` agar dropdown produk lama utuh. Daftar selesai dibuka lewat tombol ikon
+   checklist di samping Performa dan mengikuti view yang sedang aktif. Filter baru
+   **Pemohon** memakai lima nama tetap + `Lainnya` untuk pemohon di luar daftar.
+26. Daftar diberi pagination maksimal 20 baris per halaman, dengan opsi 20/50/100 di
+   sebelah navigasi halaman dan konfirmasi peringatan performa setiap kali ukuran diubah.
+   Pemotongan di klien setelah filter/urutan, jadi daftar utama maupun hasil filter sama-sama
+   berhalaman tanpa request baru.
 
 ## Konvensi desain halaman
 Minimalis monokrom: latar putih, teks `#111`, abu `#8a8a8a`/`#b3b3b3`, garis pemisah `#ececec`.
@@ -354,8 +433,9 @@ popover filter.
 - Sheet target sudah final: `SHEET_PERMINTAAN = "dataMaster"` (sebelumnya sempat memakai
   nama lama `listPermintaan`/`listPermintaanYanca`). Jangan tertukar dengan `yanca` pada
   `PEMINTA_TETAP` — itu nama advertiser pemohon, bukan nama sheet.
-- Belum pernah ada verifikasi otomatis: build tidak ada, dan shell/bash tidak tersedia di mesin ini.
-  Pengujian dilakukan dengan `clasp push` lalu membuka URL web app.
+- Belum ada build/linter. Shell bash + `node` ternyata tersedia, jadi script inline `Index.html`
+  bisa diekstrak lalu dicek dengan `node --check`; pengujian perilaku tetap lewat `clasp push`
+  lalu membuka URL web app.
 - Browser tidak bisa menjalankan File Explorer atau memeriksa apakah drive `E:` terpasang.
   Keputusan: tombol "Buka lokasi konten" **menyalin path** ke clipboard (label berubah
   "Lokasi disalin" 1,8 detik) untuk ditempel di address bar Explorer; tanpa install helper.

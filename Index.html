@@ -453,6 +453,16 @@
       color: var(--ink);
     }
 
+    .pill.selesai {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      padding: 3px 5px;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
     .fields {
       margin: 10px 0 0;
       display: flex;
@@ -614,6 +624,9 @@
 
     /* Peringatan urgent harus di atas drawer dan modal lokasi */
     .urgent-overlay { z-index: 70; }
+
+    /* Pemberitahuan duplikat: di atas form permintaan dan peringatan urgent */
+    .duplikat-overlay { z-index: 80; }
 
     .modal {
       width: 100%;
@@ -1069,6 +1082,34 @@
 
     .card.is-ulang .card-name { padding-right: 18px; }
 
+    /* Kartu pratinjau permintaan lama di pemberitahuan duplikat (bukan tombol) */
+    .dup-kartu-wrap { margin-top: 2px; }
+
+    .dup-kartu { cursor: default; }
+
+    .dup-kartu:hover {
+      border-color: var(--line);
+      background: #fff;
+    }
+
+    .dup-kartu.is-ulang:hover { border-color: #d9a530; }
+    .dup-kartu.is-urgent:hover { border-color: #b00020; }
+
+    /* Di dalam modal nama boleh turun baris, tidak dipotong elipsis */
+    .dup-kartu .card-name {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    .dup-kartu-ref {
+      align-self: flex-start;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .dup-kartu-ref:hover { color: var(--ink); }
+
     .card-foot {
       display: flex;
       align-items: center;
@@ -1313,6 +1354,27 @@
 
     .stat-label { color: var(--faint); }
 
+    button.stat-jumlah { cursor: pointer; font: inherit; background: #fff; }
+    button.stat-jumlah:hover { border-color: var(--ink); }
+
+    .daftar-konten { display: grid; gap: 9px; margin: 16px 0 0; padding: 0; list-style: none; }
+    .daftar-konten li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+    .baris-konten { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .pilih-konten { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+    .pilih-konten input { width: 16px; height: 16px; accent-color: var(--ink); flex: 0 0 auto; }
+    .konten-selesai { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .konten-status { font-size: 11px; white-space: nowrap; }
+    .konten-status.belum { color: var(--faint); }
+    .baris-konten.is-rampung { color: var(--muted); }
+    .lokasi-pilihan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+    .lokasi-pilihan button { width: 100%; }
+    #daftarKontenActions { justify-content: space-between; }
+    .aksi-konten { animation: aksi-konten-masuk .22s cubic-bezier(.2, .7, .3, 1) both; }
+    @keyframes aksi-konten-masuk {
+      from { opacity: .35; transform: translateY(4px) scale(.96); }
+      to { opacity: 1; transform: none; }
+    }
+
     /* Tombol aksi: sengaja beda bentuk (kotak membulat) dan warna (hitam penuh)
        dari chip tenggat/jumlah supaya terbaca sebagai tombol. */
     .stat-link {
@@ -1434,6 +1496,85 @@
     }
 
     .btn-icon svg { display: block; }
+
+    /* Tombol ikon yang sedang menyala (mis. daftar permintaan selesai) */
+    .btn-icon.is-aktif,
+    .btn-icon.is-aktif:hover {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    /* ===== Pagination daftar ===== */
+
+    .pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .pager-info {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pager-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pager-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      line-height: 1;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease, color .15s ease;
+    }
+
+    .pager-btn:hover:not(:disabled) {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .pager-btn:disabled {
+      color: var(--faint);
+      cursor: not-allowed;
+    }
+
+    .pager-halaman {
+      min-width: 46px;
+      font-size: 12px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .pager-ukuran {
+      height: 28px;
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .pager-ukuran:hover { border-color: var(--ink); }
 
     /* ===== Halaman performa ===== */
 
@@ -1834,6 +1975,13 @@
       <div class="top">
         <h1>Permintaan Produk</h1>
         <div class="top-actions">
+          <button type="button" class="btn-icon" id="openSelesai" aria-pressed="false" aria-label="Lihat permintaan selesai" title="Permintaan selesai">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M2.6 4.6l1.4 1.4L7 2.9"/>
+              <path d="M2.6 11l1.4 1.4L7 9.3"/>
+              <path d="M9 4.6h4.4M9 11h4.4"/>
+            </svg>
+          </button>
           <button type="button" class="btn-icon" id="openPerforma" aria-label="Buka halaman performa" title="Performa">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">
               <path d="M2.5 13.5h11"/>
@@ -1886,6 +2034,19 @@
                 <button type="button" class="chip" data-grup="petugas" data-nilai="farhan">Farhan</button>
                 <button type="button" class="chip" data-grup="petugas" data-nilai="arga">Arga</button>
                 <button type="button" class="chip" data-grup="petugas" data-nilai="none">Belum ada</button>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <p class="filter-label">Pemohon</p>
+              <div class="filter-chips">
+                <button type="button" class="chip" data-grup="pemohon" data-nilai="">Semua</button>
+                <button type="button" class="chip" data-grup="pemohon" data-nilai="rendi">Rendi</button>
+                <button type="button" class="chip" data-grup="pemohon" data-nilai="yanca">Yanca</button>
+                <button type="button" class="chip" data-grup="pemohon" data-nilai="rama">Rama</button>
+                <button type="button" class="chip" data-grup="pemohon" data-nilai="ari">Ari</button>
+                <button type="button" class="chip" data-grup="pemohon" data-nilai="kiki">Kiki</button>
+                <button type="button" class="chip" data-grup="pemohon" data-nilai="__lain__">Lainnya</button>
               </div>
             </div>
 
@@ -2114,6 +2275,42 @@
       </div>
     </div>
 
+    <div class="overlay duplikat-overlay" id="overlayDuplikat" hidden>
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="duplikatJudul">
+        <div class="modal-head">
+          <h2 id="duplikatJudul">Produk sudah pernah diminta</h2>
+        </div>
+
+        <div id="duplikatTahap">
+          <p class="flip-lead" id="duplikatPesan"></p>
+          <div class="dup-kartu-wrap" id="duplikatKartu"></div>
+          <div class="modal-actions" id="duplikatAksi">
+            <button type="button" class="btn-ghost" id="duplikatBatal">Batalkan permintaan</button>
+            <button type="button" class="btn-primary" id="duplikatBeda">Produk ini berbeda</button>
+          </div>
+        </div>
+
+        <form id="formDuplikat" autocomplete="off" hidden>
+          <p class="flip-lead">Kalau produk ini memang lain, tempelkan link referensi produk yang kamu maksud. Bila link-nya ternyata sama dengan data di atas, berarti produknya sama.</p>
+          <label class="field">Link referensi produk
+            <input name="referensi" id="duplikatReferensi" placeholder="https://...">
+          </label>
+          <p class="form-error" id="duplikatError" hidden></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost kembali" id="duplikatKembali">&larr; Kembali</button>
+            <button type="submit" class="btn-primary" id="duplikatLanjut">Lanjutkan permintaan</button>
+          </div>
+        </form>
+
+        <div id="duplikatHasil" hidden>
+          <p class="flip-lead" id="duplikatHasilPesan"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-primary" id="duplikatTutup">Mengerti</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <footer>Diperbarui otomatis saat halaman dibuka.</footer>
   </div>
 
@@ -2152,6 +2349,14 @@
     </aside>
   </div>
 
+  <div class="overlay edit-overlay" id="overlayDaftarKonten" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="daftarKontenTitle">
+      <div class="modal-head"><h2 id="daftarKontenTitle">Daftar nama konten</h2><button type="button" class="icon-btn" id="closeDaftarKonten" aria-label="Tutup">&times;</button></div>
+      <div class="modal-flip" id="kontenFlip"><div id="daftarKontenBody"></div></div>
+      <div class="modal-actions" id="daftarKontenActions"></div>
+    </section>
+  </div>
+
   <script>
     (function () {
       var app = document.getElementById('app');
@@ -2170,6 +2375,21 @@
         if (daysLeft === 0) return 'Hari ini';
         if (daysLeft === 1) return 'Besok';
         return daysLeft + ' hari lagi';
+      }
+
+      function buatChipTenggat(item) {
+        if (statusValue(item.status) === 'sudah') {
+          var selesai = el('span', 'pill selesai', '\u2713');
+          selesai.title = 'Selesai';
+          selesai.setAttribute('aria-label', 'Selesai');
+          return selesai;
+        }
+        var label = pillLabel(item.daysLeft);
+        if (!label) return null;
+        var cls = 'pill';
+        if (item.daysLeft < 0) cls += ' late';
+        else if (item.daysLeft === 0 || item.daysLeft === 1) cls += ' soon';
+        return el('span', cls, label);
       }
 
       // Format durasi dari milidetik ("2 hari 3 jam", "45 menit", ...)
@@ -2301,6 +2521,11 @@
 
       // Penugasan ditahan sampai petugas memilih Lewati atau Lihat
       function mintaTetapkanPetugas(item, petugas, pilihan) {
+        if (item.urgent) {
+          tetapkanPetugas(item, petugas, pilihan);
+          return;
+        }
+
         var urgent = urgentBelumTerpilih(item);
 
         if (!urgent) {
@@ -2332,14 +2557,18 @@
         if (!target) return;
 
         // Produk harus benar-benar tampil: kosongkan pencarian dan filter
-        if (filter.q || filter.urut || filter.petugas || filter.status || cari.value) {
+        if (filter.q || filter.urut || filter.petugas || filter.status || filter.pemohon || cari.value) {
           filter.q = '';
           filter.urut = '';
           filter.petugas = '';
           filter.status = '';
+          filter.pemohon = '';
           cari.value = '';
           syncFilter();
         }
+
+        // Permintaan urgent selalu ada di daftar aktif
+        if (modeDaftar !== 'aktif') pindahMode('aktif');
 
         if (!drawerLayer.hidden) tutupRincian();
         closeMenus();
@@ -2527,6 +2756,224 @@
         return item;
       }
 
+      var overlayDaftarKonten = document.getElementById('overlayDaftarKonten');
+      var daftarKontenBody = document.getElementById('daftarKontenBody');
+      var daftarKontenActions = document.getElementById('daftarKontenActions');
+      var daftarKontenTitle = document.getElementById('daftarKontenTitle');
+      var itemDaftarKonten = null;
+      var etapaDaftarKonten = 'lihat';
+      var simpanKontenSedangBerjalan = false;
+      var modalKartuKonten = overlayDaftarKonten.querySelector('.modal');
+
+      function setIsiKonten(judul, isi, tahap, arah) {
+        daftarKontenTitle.textContent = judul;
+        while (daftarKontenBody.firstChild) daftarKontenBody.removeChild(daftarKontenBody.firstChild);
+        daftarKontenBody.classList.remove('balik-masuk', 'balik-kembali');
+        daftarKontenBody.appendChild(isi);
+        etapaDaftarKonten = tahap;
+        if (!arah) {
+          modalKartuKonten.classList.remove('kartu-masuk', 'kartu-kembali');
+          return;
+        }
+
+        // Pola yang sama dengan modal pembuatan: isi bergeser, kartu berputar.
+        void daftarKontenBody.offsetWidth;
+        daftarKontenBody.classList.add(arah === 'kembali' ? 'balik-kembali' : 'balik-masuk');
+        modalKartuKonten.classList.remove('kartu-masuk', 'kartu-kembali');
+        void modalKartuKonten.offsetWidth;
+        modalKartuKonten.classList.add(arah === 'kembali' ? 'kartu-kembali' : 'kartu-masuk');
+      }
+
+      function tombolAksiKonten(label, utama, aksi) {
+        var btn = el('button', (utama ? 'btn-primary' : 'btn-ghost') + ' aksi-konten', label);
+        btn.type = 'button';
+        btn.addEventListener('click', aksi);
+        daftarKontenActions.appendChild(btn);
+      }
+
+      function isiAksiLihatKonten(item) {
+        while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+        tombolAksiKonten('Tutup', false, tutupDaftarKonten);
+        if (item.status === 'Proses' && (item.konten || []).some(function (konten) { return konten.status !== 'Sudah'; })) {
+          tombolAksiKonten('Catat progres', true, masukPilihKonten);
+        }
+      }
+
+      function gambarDaftarNamaKonten(item, pilihMode) {
+        var daftar = el('ol', 'daftar-konten');
+        (item.konten || []).forEach(function (konten) {
+          var baris = el('li', 'baris-konten' + (konten.status === 'Sudah' ? ' is-rampung' : ''));
+          if (pilihMode) {
+            var label = el('label', 'pilih-konten');
+            var cek = document.createElement('input');
+            cek.type = 'checkbox';
+            cek.value = konten.id;
+            cek.checked = konten.status === 'Sudah';
+            cek.disabled = konten.status === 'Sudah';
+            cek.addEventListener('change', hapusPeringatanPilihanKonten);
+            label.appendChild(cek);
+            label.appendChild(el('span', null, konten.nama));
+            if (konten.status === 'Sudah') label.appendChild(el('span', 'konten-selesai', '\u2713 Rampung'));
+            else label.appendChild(el('span', 'konten-status belum', 'Belum'));
+            baris.appendChild(label);
+          } else {
+            baris.appendChild(el('span', null, konten.nama));
+            if (konten.status === 'Sudah') baris.appendChild(el('span', 'konten-selesai', '\u2713 Rampung'));
+            else baris.appendChild(el('span', 'konten-status belum', 'Belum'));
+          }
+          daftar.appendChild(baris);
+        });
+        return daftar;
+      }
+
+      function bukaDaftarKonten(item) {
+        itemDaftarKonten = item;
+        simpanKontenSedangBerjalan = false;
+        modalKartuKonten.classList.remove('kartu-masuk', 'kartu-kembali');
+        var jumlah = angkaKonten(item.jumlah);
+        var konten = item.konten || [];
+        if (!item.handleBy || !item.processingAt || !jumlah || !konten.length) {
+          setIsiKonten('Daftar nama konten', el('p', 'flip-lead', 'Belum ada satupun konten direncanakan untuk dibuat'), 'lihat');
+        } else {
+          setIsiKonten('Daftar nama konten', gambarDaftarNamaKonten(item, false), 'lihat');
+        }
+        isiAksiLihatKonten(item);
+        bukaSegera(overlayDaftarKonten);
+      }
+
+      function masukPilihKonten(arah) {
+        if (!itemDaftarKonten) return;
+        setIsiKonten('Pilih konten yang sudah rampung dan siap tayang', gambarDaftarNamaKonten(itemDaftarKonten, true), 'pilih', arah);
+        while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+        tombolAksiKonten('Batal', false, kembaliKeDaftarKonten);
+        tombolAksiKonten('Catat progres', true, prosesPilihanKonten);
+      }
+
+      function kembaliKeDaftarKonten() {
+        if (!itemDaftarKonten) return;
+        setIsiKonten('Daftar nama konten', gambarDaftarNamaKonten(itemDaftarKonten, false), 'lihat', 'kembali');
+        isiAksiLihatKonten(itemDaftarKonten);
+      }
+
+      function idKontenTerpilih() {
+        return Array.prototype.map.call(daftarKontenBody.querySelectorAll('input[type="checkbox"]:checked:not(:disabled)'), function (node) { return node.value; });
+      }
+
+      function hapusPeringatanPilihanKonten() {
+        var pesan = daftarKontenBody.querySelector('.peringatan-pilihan-konten');
+        if (pesan) pesan.remove();
+      }
+
+      function prosesPilihanKonten() {
+        var dipilih = idKontenTerpilih();
+        if (!dipilih.length) {
+          hapusPeringatanPilihanKonten();
+          daftarKontenBody.insertBefore(el('p', 'form-error peringatan-pilihan-konten', 'Pilih setidaknya satu konten.'), daftarKontenBody.firstChild);
+          return;
+        }
+        hapusPeringatanPilihanKonten();
+        var jumlahRampung = (itemDaftarKonten.konten || []).filter(function (c) { return c.status === 'Sudah'; }).length;
+        if (dipilih.length + jumlahRampung === (itemDaftarKonten.konten || []).length) {
+          var semuaId = (itemDaftarKonten.konten || []).map(function (c) { return c.id; });
+          setIsiKonten('Konfirmasi penyelesaian', el('p', 'flip-lead', 'Tampaknya kamu telah mengerjakan semua permintaan konten. Aksi ini akan sekaligus mengubah status permintaan menjadi "Sudah".'), 'konfirmasi', 'masuk');
+          while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+          tombolAksiKonten('Tidak', false, function () { masukPilihKonten('kembali'); });
+          tombolAksiKonten('Ya, lanjutkan', true, function () { formLokasiKonten(semuaId, true); });
+          return;
+        }
+        pilihLokasiKonten(dipilih, false);
+      }
+
+      function pilihLokasiKonten(dipilih, rampungSemua) {
+        var isi = el('div');
+        var pilihan = el('div', 'lokasi-pilihan');
+        var hdd = el('button', 'btn-primary', 'HDD');
+        hdd.type = 'button';
+        hdd.addEventListener('click', function () {
+          if (simpanKontenSedangBerjalan) return;
+          hdd.disabled = true;
+          lokal.disabled = true;
+          formLokasiKonten(dipilih, rampungSemua);
+        });
+        var lokal = el('button', 'btn-ghost', 'Lokal');
+        lokal.type = 'button';
+        lokal.disabled = rampungSemua;
+        lokal.title = rampungSemua ? 'Penyelesaian seluruh permintaan memerlukan lokasi HDD.' : '';
+        lokal.addEventListener('click', function () {
+          if (simpanKontenSedangBerjalan) return;
+          hdd.disabled = true;
+          lokal.disabled = true;
+          simpanProgresKonten(dipilih, 'Sebagian rampung', false);
+        });
+        pilihan.appendChild(hdd);
+        pilihan.appendChild(lokal);
+        isi.appendChild(pilihan);
+        setIsiKonten('Lokasi penyimpanan konten', isi, 'lokasi', 'masuk');
+        while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+        tombolAksiKonten('Kembali', false, masukPilihKonten);
+      }
+
+      function formLokasiKonten(dipilih, rampungSemua) {
+        var form = el('form');
+        var label = el('label', 'field', 'Tempelkan alamat penyimpanan konten di HDD');
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = 'E:\\Konten\\...';
+        input.required = true;
+        label.appendChild(input);
+        form.appendChild(label);
+        var error = el('p', 'form-error');
+        error.hidden = true;
+        form.appendChild(error);
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          var path = input.value.trim();
+          if (!lokasiHddValid(path)) {
+            error.textContent = 'Lokasi harus berada di HDD (diawali E:\\).';
+            error.hidden = false;
+            input.focus();
+            return;
+          }
+          simpanProgresKonten(dipilih, path, rampungSemua);
+        });
+        setIsiKonten('Lokasi penyimpanan konten', form, 'lokasi-form', 'masuk');
+        while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+        tombolAksiKonten('Kembali', false, function () { pilihLokasiKonten(dipilih, rampungSemua); });
+        tombolAksiKonten('Catat', true, function () { form.requestSubmit(); });
+      }
+
+      function simpanProgresKonten(dipilih, lokasi, rampungSemua) {
+        if (simpanKontenSedangBerjalan) return;
+        simpanKontenSedangBerjalan = true;
+        setIsiKonten('Menyimpan progres', el('p', 'flip-lead', 'Sedang menyimpan progres konten…'), 'menyimpan', 'masuk');
+        while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+        google.script.run
+          .withSuccessHandler(function (result) {
+            if (!result || !result.ok) {
+              simpanKontenSedangBerjalan = false;
+              setIsiKonten('Tidak dapat mencatat progres', el('p', 'form-error', (result && result.message) || 'Gagal mencatat progres.'), 'error');
+              while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+              tombolAksiKonten('Kembali', false, function () { masukPilihKonten('kembali'); });
+              return;
+            }
+            tutupDaftarKonten();
+            load();
+          })
+          .withFailureHandler(function (error) {
+            simpanKontenSedangBerjalan = false;
+            setIsiKonten('Tidak dapat mencatat progres', el('p', 'form-error', (error && error.message) || 'Gagal mencatat progres.'), 'error');
+            while (daftarKontenActions.firstChild) daftarKontenActions.removeChild(daftarKontenActions.firstChild);
+            tombolAksiKonten('Kembali', false, function () { masukPilihKonten('kembali'); });
+          })
+          .catatProgresKonten(itemDaftarKonten.requestId, dipilih, lokasi, rampungSemua);
+      }
+
+      function tutupDaftarKonten() {
+        if (!overlayDaftarKonten.hidden) tutupBeranimasi(overlayDaftarKonten, 'is-tutup', 170);
+        itemDaftarKonten = null;
+        etapaDaftarKonten = 'lihat';
+      }
+
       // Aktivitas dari kolom K (ditunjuk), L (Proses), M (Sudah).
       // Hanya yang sudah punya waktu yang ditampilkan.
       function daftarAktivitas(item) {
@@ -2554,6 +3001,32 @@
             keterangan: 'Sudah',
             waktu: item.successAt
           });
+        }
+
+        var kelompokSelesai = {};
+        (item.konten || []).forEach(function (konten) {
+          if (konten.status !== 'Sudah' || !konten.selesai) return;
+          var kunciWaktu = String(konten.selesai.ms == null ? konten.selesai.teks : konten.selesai.ms);
+          if (!kelompokSelesai[kunciWaktu]) kelompokSelesai[kunciWaktu] = { waktu: konten.selesai, nomor: [] };
+          var nomor = String(konten.nama || '').match(/\sC(\d+)$/i);
+          if (nomor) kelompokSelesai[kunciWaktu].nomor.push(parseInt(nomor[1], 10));
+        });
+        Object.keys(kelompokSelesai).forEach(function (kunci) {
+          var grup = kelompokSelesai[kunci];
+          grup.nomor.sort(function (a, b) { return a - b; });
+          var semuaRampung = grup.nomor.length === (item.konten || []).length;
+          aktivitas.push({
+            nama: semuaRampung ? 'Seluruh konten rampung' : 'Konten rampung',
+            keterangan: semuaRampung ? 'Seluruh konten siap tayang' : 'Konten ' + grup.nomor.join(', ') + ' siap tayang',
+            waktu: grup.waktu
+          });
+        });
+        var semuaKontenSelesai = (item.konten || []).length > 0 && item.konten.every(function (konten) { return konten.status === 'Sudah'; });
+        var adaKejadianSemua = Object.keys(kelompokSelesai).some(function (kunci) {
+          return kelompokSelesai[kunci].nomor.length === item.konten.length;
+        });
+        if (semuaKontenSelesai && !adaKejadianSemua && item.successAt) {
+          aktivitas.push({ nama: 'Seluruh konten rampung', keterangan: 'Seluruh konten siap tayang', waktu: item.successAt });
         }
 
         // Riwayat produk bernama sama (dari created_at, dihitung server)
@@ -2609,10 +3082,21 @@
 
         if (item.tenggat) {
           var sisa = pillLabel(item.daysLeft);
-          stats.appendChild(detailStat('Tenggat', item.tenggat + (sisa ? ' \u00B7 ' + sisa : '')));
+          var keteranganTenggat = statusValue(item.status) === 'sudah'
+            ? item.tenggat + ' \u00B7 \u2713'
+            : item.tenggat + (sisa ? ' \u00B7 ' + sisa : '');
+          stats.appendChild(detailStat('Tenggat', keteranganTenggat));
         }
 
-        if (item.jumlah) stats.appendChild(detailStat('Jumlah', item.jumlah + ' konten'));
+        if (item.jumlah) {
+          var jumlahBtn = el('button', 'stat stat-jumlah', '');
+          jumlahBtn.type = 'button';
+          jumlahBtn.setAttribute('aria-label', 'Lihat daftar nama konten');
+          jumlahBtn.appendChild(el('span', 'stat-label', 'Jumlah'));
+          jumlahBtn.appendChild(document.createTextNode(item.jumlah + ' konten'));
+          jumlahBtn.addEventListener('click', function () { bukaDaftarKonten(item); });
+          stats.appendChild(jumlahBtn);
+        }
 
         if (item.referensi) {
           var link = el('a', 'stat-link', 'Buka referensi');
@@ -2629,6 +3113,7 @@
         if (item.lokasi) {
           section.appendChild(detailBlock('Lokasi penyimpanan', item.lokasi));
 
+          if (lokasiHddValid(item.lokasi)) {
           var tombolLokasi = el('button', 'stat-link lokasi-btn', 'Buka lokasi konten');
           tombolLokasi.type = 'button';
           tombolLokasi.title = item.lokasi;
@@ -2636,6 +3121,7 @@
             bukaFolder(item.lokasi, tombolLokasi);
           });
           section.appendChild(tombolLokasi);
+          }
         }
 
         return section;
@@ -2780,13 +3266,8 @@
         var deadline = el('div', 'deadline');
         if (item.tenggat) deadline.appendChild(el('span', 'date', item.tenggat));
 
-        var label = pillLabel(item.daysLeft);
-        if (label) {
-          var cls = 'pill';
-          if (item.daysLeft !== null && item.daysLeft < 0) cls += ' late';
-          else if (item.daysLeft === 0 || item.daysLeft === 1) cls += ' soon';
-          deadline.appendChild(el('span', cls, label));
-        }
+        var chipTenggat = buatChipTenggat(item);
+        if (chipTenggat) deadline.appendChild(chipTenggat);
         var tail = el('div', 'tail');
         tail.appendChild(deadline);
 
@@ -2833,10 +3314,21 @@
         return li;
       }
 
-      var semuaItem = [];
-      var filter = { q: '', urut: '', petugas: '', status: '' };
+      var semuaItem = []; // data daftar yang sedang tampil
+      var semuaProduk = []; // nama produk unik seluruh data (dropdown produk lama)
+      // Cache per kumpulan data: 'aktif' (Belum/Proses), 'selesai' (Sudah), dan
+      // 'semua' (seluruh status, hanya untuk halaman performa). null = belum dimuat.
+      var cacheDaftar = { aktif: null, selesai: null, semua: null };
+      var modeDaftar = 'aktif'; // 'aktif' = daftar utama, 'selesai' = arsip selesai
+      var perHalaman = 20; // jumlah data maksimal per halaman (20/50/100)
+      var halamanAktif = 1; // halaman daftar yang sedang tampil
+      var filter = { q: '', urut: '', petugas: '', status: '', pemohon: '' };
       var view = 'list';
       var halaman = 'daftar';
+
+      // Pemohon tetap (sama dengan PEMINTA_TETAP di Kode.js); selain ini = Lainnya
+      var PEMOHON = ['rendi', 'yanca', 'rama', 'ari', 'kiki'];
+      var PEMOHON_LAIN = '__lain__';
 
       // Gabungan semua teks satu baris data, untuk pencarian bebas
       function teksCari(item) {
@@ -2861,6 +3353,13 @@
         } else if (filter.petugas && petugas.toLowerCase() !== filter.petugas) {
           return false;
         }
+        var pemohon = String(item.peminta || '').trim().toLowerCase();
+        // "__lain__" = pemohon di luar daftar tetap (nama kosong tidak dihitung)
+        if (filter.pemohon === PEMOHON_LAIN) {
+          if (pemohon === '' || PEMOHON.indexOf(pemohon) !== -1) return false;
+        } else if (filter.pemohon && pemohon !== filter.pemohon) {
+          return false;
+        }
         if (filter.status && statusValue(item.status) !== filter.status) return false;
         if (filter.q && teksCari(item).indexOf(filter.q) === -1) return false;
         return true;
@@ -2879,7 +3378,8 @@
       }
 
       function jumlahFilterAktif() {
-        return (filter.urut ? 1 : 0) + (filter.petugas ? 1 : 0) + (filter.status ? 1 : 0);
+        return (filter.urut ? 1 : 0) + (filter.petugas ? 1 : 0) +
+          (filter.status ? 1 : 0) + (filter.pemohon ? 1 : 0);
       }
 
       function ikonKecil(pathData) {
@@ -2941,19 +3441,15 @@
           // Baris 2: sisa tenggat + jumlah konten
           var info = el('span', 'card-foot');
 
-          if (item.urgent) {
+          if (statusValue(item.status) === 'sudah') {
+            info.appendChild(buatChipTenggat(item));
+          } else if (item.urgent) {
             // Badge Dahulukan menggantikan pill tenggat
             info.appendChild(el('span', 'pill urgent', 'Dahulukan'));
           } else {
-            var label = pillLabel(item.daysLeft);
-            if (label) {
-              var cls = 'pill';
-              if (item.daysLeft < 0) cls += ' late';
-              else if (item.daysLeft === 0 || item.daysLeft === 1) cls += ' soon';
-              info.appendChild(el('span', cls, label));
-            } else {
-              info.appendChild(el('span', 'card-tanpa', 'Tanpa tenggat'));
-            }
+            var chipTenggat = buatChipTenggat(item);
+            if (chipTenggat) info.appendChild(chipTenggat);
+            else info.appendChild(el('span', 'card-tanpa', 'Tanpa tenggat'));
           }
 
           if (item.jumlah) info.appendChild(el('span', 'card-qty', item.jumlah + ' konten'));
@@ -2983,37 +3479,127 @@
         });
       }
 
+      // Kembali ke awal daftar setelah pindah halaman atau ganti ukuran halaman
+      function gulirKeAtasDaftar() {
+        var atas = app.getBoundingClientRect().top + window.pageYOffset - 12;
+        window.scrollTo({ top: atas < 0 ? 0 : atas, behavior: 'smooth' });
+      }
+
+      // Kontrol halaman: info, tombol sebelumnya/berikutnya, dan pilihan jumlah
+      // data per halaman (20/50/100) di sebelahnya.
+      function buatPager(jumlahHasil, totalHalaman) {
+        var pager = el('div', 'pager');
+        pager.appendChild(el('p', 'pager-info',
+          'Halaman ' + halamanAktif + ' dari ' + totalHalaman + ' \u00B7 ' + jumlahHasil + ' data'));
+
+        var nav = el('div', 'pager-nav');
+
+        var mundur = el('button', 'pager-btn', '\u2190');
+        mundur.type = 'button';
+        mundur.disabled = halamanAktif <= 1;
+        mundur.setAttribute('aria-label', 'Halaman sebelumnya');
+        mundur.addEventListener('click', function () {
+          if (halamanAktif <= 1) return;
+          halamanAktif -= 1;
+          gambarDaftar(true);
+          gulirKeAtasDaftar();
+        });
+
+        var maju = el('button', 'pager-btn', '\u2192');
+        maju.type = 'button';
+        maju.disabled = halamanAktif >= totalHalaman;
+        maju.setAttribute('aria-label', 'Halaman berikutnya');
+        maju.addEventListener('click', function () {
+          if (halamanAktif >= totalHalaman) return;
+          halamanAktif += 1;
+          gambarDaftar(true);
+          gulirKeAtasDaftar();
+        });
+
+        nav.appendChild(mundur);
+        nav.appendChild(el('span', 'pager-halaman', halamanAktif + ' / ' + totalHalaman));
+        nav.appendChild(maju);
+
+        var ukuran = el('select', 'pager-ukuran');
+        ukuran.setAttribute('aria-label', 'Jumlah data per halaman');
+
+        [20, 50, 100].forEach(function (angka) {
+          var opsi = el('option', null, angka + ' / halaman');
+          opsi.value = String(angka);
+          if (angka === perHalaman) opsi.selected = true;
+          ukuran.appendChild(opsi);
+        });
+
+        // Perubahan jumlah data diberi peringatan karena memuat lebih banyak baris
+        // sekaligus membuat halaman lebih berat.
+        ukuran.addEventListener('change', function () {
+          var nilai = parseInt(ukuran.value, 10) || 20;
+          if (nilai === perHalaman) return;
+
+          var yakin = window.confirm(
+            'Semakin banyak data yang ditampilkan maka sistem berpotensi akan semakin lambat, apakah kamu yakin?'
+          );
+
+          if (!yakin) {
+            ukuran.value = String(perHalaman);
+            return;
+          }
+
+          perHalaman = nilai;
+          halamanAktif = 1;
+          gambarDaftar(true);
+          gulirKeAtasDaftar();
+        });
+
+        nav.appendChild(ukuran);
+        pager.appendChild(nav);
+        return pager;
+      }
+
       // Menggambar ulang daftar dari data yang sudah dimuat + pencarian/filter aktif.
       // `animasi` dimatikan saat mengetik pencarian agar daftar tidak berkedip terus.
       function gambarDaftar(animasi) {
         var total = semuaItem.length;
+        var selesaiMode = modeDaftar === 'selesai';
         app.innerHTML = '';
         app.classList.toggle('animasi', !!animasi);
 
         if (!total) {
-          count.textContent = 'Belum ada permintaan';
-          app.appendChild(el('div', 'state', 'Belum ada permintaan produk saat ini.'));
+          count.textContent = selesaiMode ? 'Belum ada permintaan selesai' : 'Belum ada permintaan';
+          app.appendChild(el('div', 'state', selesaiMode
+            ? 'Belum ada permintaan yang sudah selesai.'
+            : 'Belum ada permintaan produk saat ini.'));
           return;
         }
 
         var hasil = urutkanItem(semuaItem.filter(cocokFilter));
+        var satuan = selesaiMode ? 'permintaan selesai' : 'permintaan';
         count.textContent = hasil.length === total
-          ? total + ' permintaan'
-          : hasil.length + ' dari ' + total + ' permintaan';
+          ? total + ' ' + satuan
+          : hasil.length + ' dari ' + total + ' ' + satuan;
 
         if (!hasil.length) {
           app.appendChild(el('div', 'state', 'Tidak ada permintaan yang cocok. Ubah kata kunci atau filter.'));
           return;
         }
 
+        // Pagination: maksimal `perHalaman` baris per halaman, dipotong setelah
+        // pencarian/filter/urutan sehingga hasil filter ikut berhalaman.
+        var totalHalaman = Math.max(1, Math.ceil(hasil.length / perHalaman));
+        if (halamanAktif > totalHalaman) halamanAktif = totalHalaman;
+        if (halamanAktif < 1) halamanAktif = 1;
+
+        var mulai = (halamanAktif - 1) * perHalaman;
+        var sepotong = hasil.slice(mulai, mulai + perHalaman);
+
         // Dikelompokkan per status: Proses, Belum, lalu Sudah.
         // Area yang tidak punya item tidak ditampilkan sama sekali.
         var grup = { proses: [], belum: [], sudah: [] };
-        hasil.forEach(function (item) {
+        sepotong.forEach(function (item) {
           grup[statusValue(item.status)].push(item);
         });
 
-        if (!grup.proses.length && !grup.belum.length && grup.sudah.length) {
+        if (!selesaiMode && !grup.proses.length && !grup.belum.length && grup.sudah.length) {
           app.appendChild(el('div', 'state', 'Tidak ada permintaan aktif saat ini.'));
         }
 
@@ -3041,6 +3627,8 @@
 
           app.appendChild(area);
         });
+
+        app.appendChild(buatPager(hasil.length, totalHalaman));
       }
 
       // ===== Halaman performa =====
@@ -3058,6 +3646,12 @@
         return cocok ? parseInt(cocok[0], 10) : 0;
       }
 
+      // Sumber data performa: seluruh status (cache "semua" bila sudah dimuat),
+      // bukan hanya kumpulan data yang sedang tampil di daftar.
+      function dataPerforma() {
+        return cacheDaftar.semua || semuaItem;
+      }
+
       // Ringkasan per petugas (kolom J), urut total konten selesai terbesar.
       // `total` + `items` = konten berstatus Sudah (untuk chart), `semua` = qty
       // seluruh status (lintasan tracker), `belum` = status Belum/Proses, dan
@@ -3066,7 +3660,7 @@
       function ringkasanPerforma() {
         var peta = {};
 
-        semuaItem.forEach(function (item) {
+        dataPerforma().forEach(function (item) {
           var nama = String(item.handleBy || '').trim();
           if (!nama) return;
 
@@ -3314,7 +3908,15 @@
         tutupFilter();
         tutupMenuStatusDrawer();
 
-        renderPerforma();
+        // Performa menghitung seluruh status, jadi data penuh dimuat tersendiri
+        if (cacheDaftar.semua) {
+          renderPerforma();
+        } else {
+          performaCount.textContent = 'Memuat data\u2026';
+          performaIsi.innerHTML = '';
+          muat('semua');
+        }
+
         pindahHalaman([headerDaftar, app], [performa]);
         window.scrollTo(0, 0);
       }
@@ -3339,14 +3941,40 @@
         }
       }
 
-      function render(data) {
+      // `mode` = kumpulan data yang diminta: 'aktif' (Belum/Proses),
+      // 'selesai' (Sudah), atau 'semua' (khusus halaman performa).
+      function render(mode, data) {
         if (!data || !data.ok) {
+          if (mode) cacheDaftar[mode] = null;
+
+          if (mode === 'semua') {
+            performaCount.textContent = 'Data tidak tersedia';
+            performaIsi.innerHTML = '';
+            performaIsi.appendChild(el('div', 'state', (data && data.message) || 'Gagal memuat data.'));
+            return;
+          }
+
+          if (mode && mode !== modeDaftar) return;
           semuaItem = [];
           tampilkanGagal((data && data.message) || 'Gagal memuat data.');
           return;
         }
 
-        semuaItem = data.items || [];
+        var items = data.items || [];
+        if (data.produk) semuaProduk = data.produk;
+        if (mode) cacheDaftar[mode] = items;
+
+        // Data penuh hanya untuk performa, tidak mengganti daftar yang tampil
+        if (mode === 'semua') {
+          if (halaman === 'performa') renderPerforma();
+          return;
+        }
+
+        // Hasil untuk kumpulan data yang sudah tidak dipakai (mis. balapan
+        // dengan perpindahan aktif/selesai) cukup disimpan di cache
+        if (mode && mode !== modeDaftar) return;
+
+        semuaItem = items;
         gambarDaftar(true);
         if (halaman === 'performa') renderPerforma();
 
@@ -3365,12 +3993,72 @@
         tampilkanGagal('Gagal memuat data. ' + (error && error.message ? error.message : ''));
       }
 
-      function load() {
+      // Ambil satu kumpulan data; hasilnya masuk ke cacheDaftar
+      function muat(mode) {
         google.script.run
-          .withSuccessHandler(render)
+          .withSuccessHandler(function (data) {
+            render(mode, data);
+          })
           .withFailureHandler(fail)
-          .getPermintaan();
+          .getPermintaan(mode);
       }
+
+      function load() {
+        // Data berubah: cache lama tidak berlaku lagi
+        cacheDaftar.aktif = null;
+        cacheDaftar.selesai = null;
+        cacheDaftar.semua = null;
+
+        muat(modeDaftar);
+        if (halaman === 'performa') muat('semua');
+      }
+
+      // ===== Daftar aktif (Belum/Proses) vs daftar selesai (Sudah) =====
+
+      var openSelesai = document.getElementById('openSelesai');
+
+      function syncModeDaftar() {
+        var selesaiMode = modeDaftar === 'selesai';
+        openSelesai.classList.toggle('is-aktif', selesaiMode);
+        openSelesai.setAttribute('aria-pressed', selesaiMode ? 'true' : 'false');
+        openSelesai.title = selesaiMode ? 'Kembali ke permintaan aktif' : 'Lihat permintaan selesai';
+        openSelesai.setAttribute('aria-label', openSelesai.title);
+      }
+
+      // Pindah antara daftar aktif dan daftar selesai. Pencarian, filter, dan
+      // pilihan tampilan (list/grid) tetap dipakai di kedua daftar.
+      function pindahMode(mode) {
+        mode = mode === 'selesai' ? 'selesai' : 'aktif';
+        if (modeDaftar === mode) return;
+
+        modeDaftar = mode;
+        halamanAktif = 1;
+
+        // Status yang tidak mungkin ada di daftar tujuan dikosongkan
+        if (mode === 'selesai' && filter.status !== 'sudah') filter.status = '';
+        if (mode === 'aktif' && filter.status === 'sudah') filter.status = '';
+
+        syncModeDaftar();
+        syncFilter();
+        closeMenus();
+
+        if (cacheDaftar[mode]) {
+          semuaItem = cacheDaftar[mode];
+          gambarDaftar(true);
+        } else {
+          semuaItem = [];
+          count.textContent = 'Memuat data\u2026';
+          app.innerHTML = '';
+          app.appendChild(el('div', 'state', 'Memuat data\u2026'));
+          muat(mode);
+        }
+
+        window.scrollTo(0, 0);
+      }
+
+      openSelesai.addEventListener('click', function () {
+        pindahMode(modeDaftar === 'selesai' ? 'aktif' : 'selesai');
+      });
 
       var overlay = document.getElementById('overlay');
       var form = document.getElementById('form');
@@ -3411,6 +4099,25 @@
       var tugasTertunda = null; // { item, petugas, pilihan } yang menunggu keputusan
       var urgentTarget = null; // produk urgent yang akan dikedipkan
 
+      // Gerbang duplikat untuk permintaan produk baru
+      var overlayDuplikat = document.getElementById('overlayDuplikat');
+      var duplikatJudul = document.getElementById('duplikatJudul');
+      var duplikatTahap = document.getElementById('duplikatTahap');
+      var duplikatPesan = document.getElementById('duplikatPesan');
+      var duplikatKartu = document.getElementById('duplikatKartu');
+      var duplikatAksi = document.getElementById('duplikatAksi');
+      var duplikatBatal = document.getElementById('duplikatBatal');
+      var duplikatBeda = document.getElementById('duplikatBeda');
+      var formDuplikat = document.getElementById('formDuplikat');
+      var duplikatReferensi = document.getElementById('duplikatReferensi');
+      var duplikatError = document.getElementById('duplikatError');
+      var duplikatLanjut = document.getElementById('duplikatLanjut');
+      var duplikatHasil = document.getElementById('duplikatHasil');
+      var duplikatHasilPesan = document.getElementById('duplikatHasilPesan');
+      var duplikatTutup = document.getElementById('duplikatTutup');
+      var duplikatItem = null; // permintaan lama yang dianggap kembar
+      var duplikatData = null; // isian form yang menunggu keputusan
+
       var overlayLokasi = document.getElementById('overlayLokasi');
       var formLokasi = document.getElementById('formLokasi');
       var inputLokasi = document.getElementById('inputLokasi');
@@ -3446,6 +4153,7 @@
 
       cari.addEventListener('input', function () {
         filter.q = cari.value.trim().toLowerCase();
+        halamanAktif = 1;
         syncFilter();
         if (semuaItem.length) gambarDaftar(false);
       });
@@ -3462,7 +4170,25 @@
       panelFilter.addEventListener('click', function (event) {
         var chip = event.target.closest('.chip');
         if (!chip) return;
-        filter[chip.getAttribute('data-grup')] = chip.getAttribute('data-nilai');
+
+        var grup = chip.getAttribute('data-grup');
+        var nilai = chip.getAttribute('data-nilai');
+        filter[grup] = nilai;
+
+        // Status yang hanya ada di kumpulan data lain ikut memindahkan daftar:
+        // "Sudah" membuka daftar selesai, "Belum"/"Proses" kembali ke daftar aktif.
+        if (grup === 'status') {
+          if (nilai === 'sudah' && modeDaftar !== 'selesai') {
+            pindahMode('selesai');
+            return;
+          }
+          if ((nilai === 'belum' || nilai === 'proses') && modeDaftar === 'selesai') {
+            pindahMode('aktif');
+            return;
+          }
+        }
+
+        halamanAktif = 1;
         syncFilter();
         if (semuaItem.length) gambarDaftar(true);
       });
@@ -3472,7 +4198,9 @@
         filter.urut = '';
         filter.petugas = '';
         filter.status = '';
+        filter.pemohon = '';
         cari.value = '';
+        halamanAktif = 1;
         syncFilter();
         if (semuaItem.length) gambarDaftar(true);
       });
@@ -3511,13 +4239,18 @@
         return d.getFullYear() + '-' + bulan + '-' + hari;
       }
 
-      // Daftar produk unik dari data yang sudah tercatat (untuk mode produk lama)
+      // Daftar produk unik untuk mode produk lama. Server mengirim nama dari
+      // SELURUH data lewat `produk`, jadi produk yang sudah selesai tetap bisa
+      // dipilih walau daftar aktif tidak memuatnya.
       function daftarProduk() {
         var terlihat = {};
         var hasil = [];
+        var sumber = semuaProduk.length ? semuaProduk : semuaItem.map(function (item) {
+          return item.nama;
+        });
 
-        semuaItem.forEach(function (item) {
-          var nama = String(item.nama || '').trim();
+        sumber.forEach(function (namaAsli) {
+          var nama = String(namaAsli || '').trim();
           var kunci = nama.toLowerCase();
           if (!nama || terlihat[kunci]) return;
           terlihat[kunci] = true;
@@ -3703,6 +4436,252 @@
         modalKartu.classList.remove('kartu-masuk', 'kartu-kembali');
         tutupBeranimasi(overlay, 'is-tutup', 170);
       }
+
+      // ===== Gerbang duplikat permintaan produk baru =====
+
+      // Nama produk disamakan dulu: huruf kecil, tanda baca jadi spasi, spasi rapat
+      function kunciNama(teks) {
+        return String(teks || '')
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, ' ')
+          .trim();
+      }
+
+      // Kemiripan bigram (0..1): dipakai untuk nama yang tidak persis sama
+      function diceBigram(a, b) {
+        if (a.length < 3 || b.length < 3) return a === b ? 1 : 0;
+
+        var pendek = a.length <= b.length ? a : b;
+        var panjang = a.length <= b.length ? b : a;
+        var peta = {};
+        var i;
+
+        for (i = 0; i < panjang.length - 1; i++) {
+          var gram = panjang.substr(i, 2);
+          peta[gram] = (peta[gram] || 0) + 1;
+        }
+
+        var cocok = 0;
+        for (i = 0; i < pendek.length - 1; i++) {
+          var g = pendek.substr(i, 2);
+          if (peta[g]) {
+            peta[g]--;
+            cocok++;
+          }
+        }
+
+        return (2 * cocok) / ((pendek.length - 1) + (panjang.length - 1));
+      }
+
+      // Skor kemiripan dua nama (0..1): persis, semua kata nama pendek ada di nama
+      // panjang, atau susunan hurufnya mirip. Gerbang aktif bila >= AMBANG_MIRIP.
+      var AMBANG_MIRIP = 0.66;
+
+      function kemiripanNama(a, b) {
+        var kiri = kunciNama(a);
+        var kanan = kunciNama(b);
+        if (!kiri || !kanan) return 0;
+        if (kiri === kanan) return 1;
+
+        var tokenKiri = kiri.split(' ');
+        var tokenKanan = kanan.split(' ');
+        var pendek = tokenKiri.length <= tokenKanan.length ? tokenKiri : tokenKanan;
+        var panjang = tokenKiri.length <= tokenKanan.length ? tokenKanan : tokenKiri;
+
+        if (kiri.length >= 3 && kanan.length >= 3) {
+          var semuaAda = pendek.every(function (kata) {
+            return panjang.indexOf(kata) !== -1;
+          });
+          if (semuaAda) return 0.95;
+        }
+
+        return diceBigram(kiri, kanan);
+      }
+
+      // Link dibandingkan tanpa protokol/www, query, hash, dan garis miring akhir
+      function kunciReferensi(teks) {
+        var isi = String(teks || '').trim().toLowerCase();
+        if (!isi) return '';
+
+        return isi
+          .replace(/^https?:\/\//, '')
+          .replace(/^www\./, '')
+          .replace(/[?#].*$/, '')
+          .replace(/\/+$/, '');
+      }
+
+      // Data untuk gerbang duplikat: daftar yang termuat + arsip selesai bila
+      // sudah pernah dimuat (tanpa baris dobel).
+      function dataDuplikat() {
+        var gabung = semuaItem.slice();
+        var arsip = cacheDaftar.selesai || [];
+
+        arsip.forEach(function (item) {
+          var sudah = gabung.some(function (lain) { return lain.baris === item.baris; });
+          if (!sudah) gabung.push(item);
+        });
+
+        return gabung;
+      }
+
+      // Permintaan lain yang namanya mirip atau link referensinya sama.
+      // Skor tertinggi menang; bila seri, baris paling awal yang dipakai.
+      function cariPermintaanKembar(nama, referensi, kecualiBaris) {
+        var r = kunciReferensi(referensi);
+        var terbaik = null;
+        var skorTerbaik = 0;
+
+        dataDuplikat().forEach(function (item) {
+          if (item.baris === kecualiBaris) return;
+
+          var skor = r && kunciReferensi(item.referensi) === r
+            ? 1
+            : kemiripanNama(nama, item.nama);
+
+          if (skor < AMBANG_MIRIP) return;
+          if (terbaik && (skor < skorTerbaik || (skor === skorTerbaik && item.baris > terbaik.baris))) return;
+
+          terbaik = item;
+          skorTerbaik = skor;
+        });
+
+        return terbaik;
+      }
+
+      // Kartu permintaan lama di dalam pemberitahuan (tidak bisa diklik)
+      function isiKartuDuplikat(item) {
+        while (duplikatKartu.firstChild) duplikatKartu.removeChild(duplikatKartu.firstChild);
+
+        var kartu = el('div', 'card dup-kartu');
+        if (item.berulang) kartu.classList.add('is-ulang');
+        if (item.urgent) kartu.classList.add('is-urgent');
+
+        kartu.appendChild(el('span', 'card-name', item.nama));
+
+        var info = el('span', 'card-foot');
+        if (statusValue(item.status) === 'sudah') {
+          info.appendChild(buatChipTenggat(item));
+        } else if (item.urgent) {
+          info.appendChild(el('span', 'pill urgent', 'Dahulukan'));
+        } else {
+          var chipTenggat = buatChipTenggat(item);
+          if (chipTenggat) info.appendChild(chipTenggat);
+          else {
+            info.appendChild(el('span', 'card-tanpa', 'Tanpa tenggat'));
+          }
+        }
+        if (item.jumlah) info.appendChild(el('span', 'card-qty', item.jumlah + ' konten'));
+        kartu.appendChild(info);
+
+        var orang = el('span', 'card-people');
+        orang.appendChild(orangCard('Pemohon', item.peminta, IKON_PEMOHON));
+        orang.appendChild(orangCard('Petugas', item.handleBy, IKON_PETUGAS));
+        kartu.appendChild(orang);
+
+        if (item.referensi) {
+          var ref = el('a', 'dup-kartu-ref', 'Referensi \u2197');
+          ref.href = item.referensi;
+          ref.target = '_blank';
+          ref.rel = 'noopener';
+          kartu.appendChild(ref);
+        }
+
+        duplikatKartu.appendChild(kartu);
+      }
+
+      // Tiga tahap: kartu permintaan lama -> input link referensi -> hasil
+      function setTahapDuplikat(tahap) {
+        var tahapKartu = tahap === 'kartu';
+        var tahapLink = tahap === 'link';
+        var tahapHasil = tahap === 'hasil';
+
+        // Kartu permintaan lama tetap terlihat saat mengisi link referensi
+        duplikatTahap.hidden = tahapHasil;
+        duplikatPesan.hidden = !tahapKartu;
+        duplikatAksi.hidden = !tahapKartu;
+        formDuplikat.hidden = !tahapLink;
+        duplikatHasil.hidden = !tahapHasil;
+
+        duplikatJudul.textContent = tahapKartu
+          ? 'Produk sudah pernah diminta'
+          : (tahapLink ? 'Pastikan produknya berbeda' : 'Permintaan dibatalkan');
+
+        if (!tahapLink) return;
+
+        formDuplikat.reset();
+        duplikatError.hidden = true;
+        duplikatError.textContent = '';
+        duplikatLanjut.disabled = false;
+        duplikatLanjut.textContent = 'Lanjutkan permintaan';
+        duplikatReferensi.focus();
+      }
+
+      function bukaDuplikatModal(item, data) {
+        duplikatItem = item;
+        duplikatData = data;
+
+        isiKartuDuplikat(item);
+        duplikatPesan.textContent =
+          'Ada permintaan lain dengan nama produk yang mirip atau link referensi yang sama. Periksa dulu datanya, jangan sampai dobel.';
+
+        bukaSegera(overlayDuplikat);
+        setTahapDuplikat('kartu');
+        duplikatBeda.focus();
+      }
+
+      // Batalkan permintaan: pemberitahuan dan form permintaan sama-sama ditutup
+      function batalDuplikat() {
+        if (overlayDuplikat.hidden) return;
+        duplikatItem = null;
+        duplikatData = null;
+        tutupBeranimasi(overlayDuplikat, 'is-tutup', 170);
+        closeForm();
+      }
+
+      duplikatBeda.addEventListener('click', function () {
+        setTahapDuplikat('link');
+      });
+
+      duplikatBatal.addEventListener('click', batalDuplikat);
+      duplikatTutup.addEventListener('click', batalDuplikat);
+
+      document.getElementById('duplikatKembali').addEventListener('click', function () {
+        setTahapDuplikat('kartu');
+        duplikatBeda.focus();
+      });
+
+      formDuplikat.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!duplikatItem || !duplikatData) return;
+
+        var teks = duplikatReferensi.value.trim();
+        if (!/^https?:\/\//i.test(teks)) {
+          duplikatError.textContent = 'Link referensi wajib diisi dan diawali http:// atau https://.';
+          duplikatError.hidden = false;
+          duplikatReferensi.focus();
+          return;
+        }
+
+        // Link sama = produk yang sama: permintaan dibatalkan
+        if (kunciReferensi(teks) === kunciReferensi(duplikatItem.referensi)) {
+          duplikatHasilPesan.textContent =
+            'Produk terdeteksi sudah pernah diajukan oleh ' +
+            (duplikatItem.peminta || 'pemohon yang tidak tercatat') +
+            ' dengan nama produk "' + duplikatItem.nama + '". Permintaan ini tidak disimpan.';
+          setTahapDuplikat('hasil');
+          duplikatTutup.focus();
+          return;
+        }
+
+        // Link berbeda: produk memang lain, link itu dipakai untuk permintaan ini
+        var data = duplikatData;
+        data.referensi = teks;
+        form.elements.referensi.value = teks;
+        duplikatItem = null;
+        duplikatData = null;
+        tutupBeranimasi(overlayDuplikat, 'is-tutup', 170);
+        kirimPermintaan(data);
+      });
 
       // Lokasi konten harus folder di HDD (drive E:), mis. E:\Konten\Video
       function lokasiHddValid(teks) {
@@ -4163,8 +5142,21 @@
         if (event.target === drawerLayer) tutupRincian();
       });
 
+      document.getElementById('closeDaftarKonten').addEventListener('click', tutupDaftarKonten);
+      overlayDaftarKonten.addEventListener('click', function (event) {
+        if (event.target === overlayDaftarKonten) tutupDaftarKonten();
+      });
+
       document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
+          if (!overlayDaftarKonten.hidden) {
+            tutupDaftarKonten();
+            return;
+          }
+          if (!overlayDuplikat.hidden) {
+            batalDuplikat();
+            return;
+          }
           if (!overlayUrgent.hidden) {
             lewatiPeringatanUrgent();
             return;
@@ -4247,6 +5239,20 @@
           return;
         }
 
+        // Gerbang duplikat (produk baru): cek nama produk & link referensi
+        if (modeForm === 'baru') {
+          var kembar = cariPermintaanKembar(data.nama, data.referensi, 0);
+          if (kembar) {
+            bukaDuplikatModal(kembar, data);
+            return;
+          }
+        }
+
+        kirimPermintaan(data);
+      });
+
+      // Kirim data ke server; dipakai submit form dan setelah gerbang duplikat lolos
+      function kirimPermintaan(data) {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Menyimpan…';
         formError.hidden = true;
@@ -4268,7 +5274,7 @@
             resetSubmit();
           })
           .tambahPermintaan(data);
-      });
+      }
 
       syncFilter();
       syncView();

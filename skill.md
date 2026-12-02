@@ -157,12 +157,22 @@ urgent `#b00020` (`.is-urgent`); urgent menimpa berulang. Kelas ditambahkan lewa
 - Kolom baru di form: tambahkan input di `<form id="form">`, sertakan di objek `data`
 pada handler submit, lalu baca di `tambahPermintaan` sesuai konstanta `KOLOM`.
 
-## 14. Halaman performa & filter "Belum ada"
+## 14. Halaman performa, daftar selesai & filter
+- Data daftar dari `getPermintaan(mode)`: `"aktif"` (default, Belum/Proses),
+  `"selesai"` (hanya Sudah), `"semua"` (performa). `load()` memuat `modeDaftar`
+  dan menyimpan hasil per mode di `cacheDaftar`; `#openSelesai` memindahkan
+  aktif <-> selesai. Jangan menghapus penyaringan status di server.
+- Filter **Pemohon**: lima nama tetap (`PEMOHON`, sama dengan `PEMINTA_TETAP`) + `__lain__`
+  = pemohon di luar daftar. Pemohon kosong tidak termasuk `Lainnya`.
+- Pagination: `perHalaman` (20/50/100) + `halamanAktif` dirender `gambarDaftar()` /
+  `buatPager()`; potong setelah filter+urutan dan reset halaman saat filter/pencarian/mode
+  berganti. Ganti ukuran halaman memakai `window.confirm` peringatan performa.
 - Chip filter petugas `data-nilai="none"` (**Belum ada**) ditangani `cocokFilter`: nilai
   `none` berarti `handleBy` kosong, nilai lain dicocokkan huruf kecil. `Semua` tetap `""`.
 - `#openPerforma` → `bukaPerforma()` (sembunyikan `#headerDaftar` + `#app`, tampilkan
   `#performa`), ditutup `#tutupPerforma` atau Escape → `tutupPerforma()`.
-- Angka chart dari `ringkasanPerforma()`: hanya item `Sudah` yang J-nya terisi; qty
+- Angka chart dari `ringkasanPerforma()` atas `dataPerforma()` (cache `semua`; dimuat
+  `bukaPerforma()` bila belum ada): hanya item `Sudah` yang J-nya terisi; qty
   dijumlahkan `angkaKonten()` (samakan dengan `angkaDariTeks` di `Kode.js` bila aturan
   angka berubah). Item tanpa petugas sengaja tidak dihitung.
 - Warna batang memakai `petugasKelas()` + CSS `.perf-bar.farhan`/`.perf-bar.arga`.

@@ -2,7 +2,8 @@
 
 const SHEET_PERMINTAAN = "dataMaster";
 const BARIS_AWAL_DATA = 2; // data mulai baris 2 (baris 1 = judul kolom)
-const KOLOM_AKHIR = 14; // kolom A..N (I = created_at, J = handle_by, K..M = waktu pelacakan, N = isUrgent)
+const KOLOM_AKHIR = 15; // kolom A..O (O = request_id)
+const SHEET_KONTEN = "dataKonten";
 
 // Pemetaan kolom. 1 baris (A sampai H) = 1 data utuh.
 const KOLOM = {
@@ -20,7 +21,10 @@ const KOLOM = {
   processingAt: 12, // L - waktu status berubah menjadi Proses
   successAt: 13, // M - waktu status berubah menjadi Sudah
   urgent: 14, // N - isUrgent (true = urgent / harus didahulukan)
+  requestId: 15, // O - ID tetap permintaan
 };
+
+const HEADER_KONTEN = ["content_id", "request_id", "nama_konten", "status", "petugas", "processing_at", "success_at", "lokasi"];
 
 // Format tampilan kolom waktu pelacakan (K..M)
 const FORMAT_WAKTU = "dd/MM/yyyy HH:mm";
@@ -43,7 +47,13 @@ function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-function getPermintaan() {
+// `mode` menentukan kumpulan data yang dikirim ke klien:
+// - "aktif" (default): status bukan Sudah (Belum + Proses) untuk daftar utama
+// - "selesai": hanya status Sudah (tombol daftar selesai)
+// - "semua": seluruh status (khusus halaman performa)
+function getPermintaan(mode) {
+  const hanya = mode === "selesai" || mode === "semua" ? mode : "aktif";
+
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
 
@@ -53,7 +63,7 @@ function getPermintaan() {
 
   const lastRow = sheet.getLastRow();
   if (lastRow < BARIS_AWAL_DATA) {
-    return { ok: true, items: [] };
+    return { ok: true, items: [], produk: [] };
   }
 
   const timezone = ss.getSpreadsheetTimeZone();
@@ -67,6 +77,7 @@ function getPermintaan() {
 
   const items = [];
   const waktuCreate = []; // created_at (epoch) tiap item, sejajar dengan `items`
+  const kontenPerPermintaan = bacaKontenPerPermintaan(ss, timezone);
 
   for (let r = 0; r < displays.length; r++) {
     // Hanya baris yang kolom A-nya terisi yang ditampilkan
@@ -108,6 +119,8 @@ function getPermintaan() {
       processingAt: keWaktu(values[r][KOLOM.processingAt - 1], displays[r][KOLOM.processingAt - 1], timezone),
       successAt: keWaktu(values[r][KOLOM.successAt - 1], displays[r][KOLOM.successAt - 1], timezone),
       urgent: bacaBoolean(values[r][KOLOM.urgent - 1], displays[r][KOLOM.urgent - 1]),
+      requestId: String(displays[r][KOLOM.requestId - 1] || "").trim(),
+      konten: [],
       // Riwayat produk bernama sama; diisi di bawah dari created_at
       pernahDibuat: null, // created_at permintaan paling awal (untuk item berulang)
       kembaliDiminta: null, // created_at permintaan berikutnya (untuk item yang lebih lama)
@@ -120,6 +133,10 @@ function getPermintaan() {
       keTanggal(String(displays[r][KOLOM.createdAt - 1]).replace(/\s+\d{1,2}[:.]\d{2}.*$/, ""));
     waktuCreate.push(createdCell ? createdCell.getTime() : null);
   }
+
+  items.forEach(function (item) {
+    item.konten = kontenPerPermintaan[item.requestId] || [];
+  });
 
   // Tandai permintaan berulang: bila ada nama produk yang sama (tanpa beda besar/kecil
   // huruf), created_at paling awal dianggap permintaan pertama; item dengan created_at
@@ -177,7 +194,49 @@ function getPermintaan() {
     return angkaDariTeks(b.jumlah) - angkaDariTeks(a.jumlah);
   });
 
-  return { ok: true, items: items };
+  // Hanya kumpulan data yang diminta yang dikirim ke klien. Perhitungan
+  // `berulang` dan riwayat produk di atas tetap memakai seluruh baris, jadi
+  // badge tidak berubah karena penyaringan ini.
+  const daftar = hanya === "semua" ? items : items.filter(function (item) {
+    return hanya === "selesai" ? item.status === "Sudah" : item.status !== "Sudah";
+  });
+
+  // Nama produk unik dari SELURUH data, untuk pilihan "Produk yang sudah ada".
+  // Hanya teks nama (bukan data utuh), jadi muatannya kecil.
+  const produk = [];
+  const terlihatProduk = {};
+  items.forEach(function (item) {
+    const kunci = item.nama.toLowerCase();
+    if (terlihatProduk[kunci]) return;
+    terlihatProduk[kunci] = true;
+    produk.push(item.nama);
+  });
+
+  return {
+    ok: true,
+    items: daftar,
+    produk: produk.sort(function (a, b) { return a.localeCompare(b); }),
+  };
+}
+
+function bacaKontenPerPermintaan(ss, timezone) {
+  const sheet = ss.getSheetByName(SHEET_KONTEN);
+  const hasil = {};
+  if (!sheet || sheet.getLastRow() < 2) return hasil;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADER_KONTEN.length).getValues();
+  rows.forEach(function (row) {
+    const requestId = String(row[1] || "").trim();
+    if (!requestId) return;
+    if (!hasil[requestId]) hasil[requestId] = [];
+    hasil[requestId].push({
+      id: String(row[0] || ""),
+      nama: String(row[2] || ""),
+      status: String(row[3] || "Proses"),
+      selesai: row[6] ? keWaktu(row[6], Utilities.formatDate(row[6], timezone, "dd/MM/yyyy HH:mm"), timezone) : null,
+      lokasi: String(row[7] || "")
+    });
+  });
+  return hasil;
 }
 
 // Menyeragamkan status menjadi Belum / Proses / Sudah
@@ -345,6 +404,7 @@ function tambahPermintaan(data) {
     "", // processing_at (L) diisi otomatis saat status menjadi Proses
     "", // success_at (M) diisi otomatis saat status menjadi Sudah
     urgent, // isUrgent (N)
+    Utilities.getUuid(), // request_id (O)
   ];
 
   const range = sheet.getRange(baris, 1, 1, KOLOM_AKHIR);
@@ -482,9 +542,21 @@ function hapusPermintaan(baris) {
     return { ok: false, message: "Baris tersebut bukan data permintaan." };
   }
 
+  const requestId = String(sheet.getRange(nomor, KOLOM.requestId).getDisplayValue() || "").trim();
+  hapusKontenPermintaan(requestId);
   sheet.deleteRow(nomor);
 
   return { ok: true, baris: nomor, nama: nama };
+}
+
+function hapusKontenPermintaan(requestId) {
+  if (!requestId) return;
+  const detail = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_KONTEN);
+  if (!detail || detail.getLastRow() < 2) return;
+  const ids = detail.getRange(2, 2, detail.getLastRow() - 1, 1).getDisplayValues();
+  for (let i = ids.length - 1; i >= 0; i--) {
+    if (ids[i][0] === requestId) detail.deleteRow(i + 2);
+  }
 }
 
 
@@ -583,9 +655,184 @@ function ubahStatus(baris, statusBaru, lokasi) {
   if (indexTarget !== indexSekarang) {
     sheet.getRange(nomor, KOLOM.status).setValue(target);
     catatWaktu(sheet, nomor, indexTarget, indexSekarang);
+    const requestId = pastikanRequestId(sheet, nomor);
+    if (indexTarget === 1) {
+      sinkronkanKontenPermintaan(sheet, nomor, requestId, target);
+    } else if (indexTarget === 2) {
+      perbaruiStatusKonten(requestId, target, lokasi || sheet.getRange(nomor, KOLOM.lokasi).getDisplayValue());
+    }
   }
 
   return { ok: true, baris: nomor, status: target };
+}
+
+// Menyiapkan indeks ID untuk seluruh permintaan lama dan sheet detail konten.
+// Jalankan sekali dari editor Apps Script setelah kode terbaru dipasang.
+function siapkanIndeksDanSheetKonten() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const master = ss.getSheetByName(SHEET_PERMINTAAN);
+  if (!master) throw new Error('Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.');
+
+  master.getRange(1, KOLOM.requestId).setValue("request_id");
+  const lastRow = master.getLastRow();
+  if (lastRow < BARIS_AWAL_DATA) {
+    ambilAtauBuatSheetKonten(ss);
+    return { requestIds: 0, konten: 0 };
+  }
+
+  const n = lastRow - BARIS_AWAL_DATA + 1;
+  const values = master.getRange(BARIS_AWAL_DATA, 1, n, KOLOM_AKHIR).getValues();
+  let indexed = 0;
+  values.forEach(function (row) {
+    if (String(row[KOLOM.nama - 1] || "").trim() === "") return;
+    if (!String(row[KOLOM.requestId - 1] || "").trim()) {
+      row[KOLOM.requestId - 1] = Utilities.getUuid();
+      indexed++;
+    }
+  });
+  master.getRange(BARIS_AWAL_DATA, KOLOM.requestId, n, 1)
+    .setValues(values.map(function (row) { return [row[KOLOM.requestId - 1] || ""]; }));
+
+  const contentSheet = ambilAtauBuatSheetKonten(ss);
+  const existing = new Set();
+  if (contentSheet.getLastRow() > 1) {
+    contentSheet.getRange(2, 1, contentSheet.getLastRow() - 1, 1).getDisplayValues()
+      .forEach(function (row) { existing.add(row[0]); });
+  }
+  const additions = [];
+  values.forEach(function (row, i) {
+    const nama = String(row[KOLOM.nama - 1] || "").trim();
+    const status = rapikanStatus(row[KOLOM.status - 1]);
+    const requestId = String(row[KOLOM.requestId - 1] || "").trim();
+    const processingAt = row[KOLOM.processingAt - 1];
+    if (!nama || !requestId || (status !== "Proses" && status !== "Sudah") || !(processingAt instanceof Date)) return;
+    const qty = angkaDariTeks(row[KOLOM.jumlah - 1]);
+    const petugas = String(row[KOLOM.handleBy - 1] || "").trim();
+    const tanggal = Utilities.formatDate(processingAt, ss.getSpreadsheetTimeZone(), "ddMMyy");
+    const kodePetugas = kodePetugasKonten(petugas);
+    for (let urut = 1; urut <= qty; urut++) {
+      const contentId = requestId + "-C" + urut;
+      if (existing.has(contentId)) continue;
+      additions.push([contentId, requestId, tanggal + " - " + kodePetugas + " - " + nama + " C" + urut,
+        status, petugas, processingAt, row[KOLOM.successAt - 1] || "", row[KOLOM.lokasi - 1] || ""]);
+      existing.add(contentId);
+    }
+  });
+  if (additions.length) contentSheet.getRange(contentSheet.getLastRow() + 1, 1, additions.length, HEADER_KONTEN.length).setValues(additions);
+  return { requestIds: indexed, konten: additions.length };
+}
+
+function ambilAtauBuatSheetKonten(ss) {
+  let sheet = ss.getSheetByName(SHEET_KONTEN);
+  if (!sheet) sheet = ss.insertSheet(SHEET_KONTEN);
+  sheet.getRange(1, 1, 1, HEADER_KONTEN.length).setValues([HEADER_KONTEN]);
+  return sheet;
+}
+
+function pastikanRequestId(master, nomor) {
+  let id = String(master.getRange(nomor, KOLOM.requestId).getDisplayValue() || "").trim();
+  if (!id) {
+    id = Utilities.getUuid();
+    master.getRange(nomor, KOLOM.requestId).setValue(id);
+  }
+  return id;
+}
+
+function kodePetugasKonten(nama) {
+  const kunci = String(nama || "").trim().toLowerCase();
+  if (kunci === "farhan") return "frhn";
+  if (kunci === "arga") return "arga";
+  return kunci.slice(0, 4);
+}
+
+function sinkronkanKontenPermintaan(master, nomor, requestId, status) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ambilAtauBuatSheetKonten(ss);
+  const qty = angkaDariTeks(master.getRange(nomor, KOLOM.jumlah).getValue());
+  const nama = String(master.getRange(nomor, KOLOM.nama).getDisplayValue() || "").trim();
+  const petugas = String(master.getRange(nomor, KOLOM.handleBy).getDisplayValue() || "").trim();
+  const waktu = master.getRange(nomor, KOLOM.processingAt).getValue();
+  const tanggal = Utilities.formatDate(waktu, ss.getSpreadsheetTimeZone(), "ddMMyy");
+  const existing = new Set();
+  if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) { existing.add(r[0]); });
+  const rows = [];
+  for (let i = 1; i <= qty; i++) {
+    const id = requestId + "-C" + i;
+    if (!existing.has(id)) rows.push([id, requestId, tanggal + " - " + kodePetugasKonten(petugas) + " - " + nama + " C" + i, status, petugas, waktu, "", ""]);
+  }
+  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, HEADER_KONTEN.length).setValues(rows);
+}
+
+function perbaruiStatusKonten(requestId, status, lokasi) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_KONTEN);
+  if (!sheet || sheet.getLastRow() < 2) return;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADER_KONTEN.length).getValues();
+  const now = new Date();
+  rows.forEach(function (row, i) {
+    if (row[1] !== requestId) return;
+    row[3] = status;
+    if (!row[6]) row[6] = now;
+    row[7] = lokasi || "";
+    sheet.getRange(i + 2, 1, 1, HEADER_KONTEN.length).setValues([row]);
+  });
+}
+
+function catatProgresKonten(requestId, daftarId, lokasi, rampungSemua) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const master = ss.getSheetByName(SHEET_PERMINTAAN);
+  const detail = ss.getSheetByName(SHEET_KONTEN);
+  if (!master || !detail) return { ok: false, message: "Sheet data permintaan atau data konten belum tersedia." };
+
+  const idPermintaan = String(requestId || "").trim();
+  const dipilih = Array.isArray(daftarId) ? daftarId.map(String) : [];
+  const lokasiTeks = String(lokasi || "").trim();
+  if (!idPermintaan || !dipilih.length) return { ok: false, message: "Pilih setidaknya satu konten." };
+  if (rampungSemua && !AWALAN_LOKASI.test(lokasiTeks)) {
+    return { ok: false, message: "Untuk menandai seluruh permintaan selesai, masukkan lokasi HDD yang diawali E:\\." };
+  }
+  if (!rampungSemua && lokasiTeks !== "Sebagian rampung" && !AWALAN_LOKASI.test(lokasiTeks)) {
+    return { ok: false, message: "Lokasi penyimpanan tidak valid." };
+  }
+
+  const last = master.getLastRow();
+  const idsMaster = last >= BARIS_AWAL_DATA
+    ? master.getRange(BARIS_AWAL_DATA, KOLOM.requestId, last - BARIS_AWAL_DATA + 1, 1).getDisplayValues()
+    : [];
+  const indexMaster = idsMaster.findIndex(function (row) { return row[0] === idPermintaan; });
+  if (indexMaster < 0) return { ok: false, message: "Permintaan tidak ditemukan." };
+  const barisMaster = BARIS_AWAL_DATA + indexMaster;
+  if (rapikanStatus(master.getRange(barisMaster, KOLOM.status).getDisplayValue()) !== "Proses") {
+    return { ok: false, message: "Progres konten hanya dapat dicatat saat status permintaan Proses." };
+  }
+
+  if (detail.getLastRow() < 2) return { ok: false, message: "Daftar konten belum tersedia." };
+  const rows = detail.getRange(2, 1, detail.getLastRow() - 1, HEADER_KONTEN.length).getValues();
+  const indeksKonten = [];
+  rows.forEach(function (row, i) { if (String(row[1]) === idPermintaan) indeksKonten.push(i); });
+  if (!indeksKonten.length) return { ok: false, message: "Daftar konten untuk permintaan ini belum tersedia." };
+  if (rampungSemua && dipilih.length !== indeksKonten.length) {
+    return { ok: false, message: "Pilih seluruh konten sebelum menandai permintaan selesai." };
+  }
+
+  const validIds = new Set(indeksKonten.map(function (i) { return String(rows[i][0]); }));
+  if (dipilih.some(function (id) { return !validIds.has(id); })) return { ok: false, message: "Pilihan konten tidak valid." };
+  const now = new Date();
+  const selectedSet = new Set(dipilih);
+  indeksKonten.forEach(function (i) {
+    if (!selectedSet.has(String(rows[i][0]))) return;
+    const sebelumnyaRampung = rows[i][3] === "Sudah";
+    rows[i][3] = "Sudah";
+    if (!sebelumnyaRampung) rows[i][6] = now;
+    rows[i][7] = lokasiTeks;
+  });
+  detail.getRange(2, 1, rows.length, HEADER_KONTEN.length).setValues(rows);
+  master.getRange(barisMaster, KOLOM.lokasi).setValue(lokasiTeks);
+
+  if (rampungSemua) {
+    master.getRange(barisMaster, KOLOM.status).setValue("Sudah");
+    catatWaktu(master, barisMaster, 2, 1);
+  }
+  return { ok: true, selesaiSemua: !!rampungSemua };
 }
 
 // Mencatat waktu transisi status ke kolom K..M supaya pelacakan aktivitas terisi

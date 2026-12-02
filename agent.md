@@ -17,6 +17,11 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   Jika menambah kolom, ubah `KOLOM`, `getPermintaan`, lalu `renderItem`/`isiRincian`
   di `Index.html`.
 - Baris dianggap data sah hanya jika kolom A (nama produk) terisi.
+- Kolom O `request_id` adalah UUID tetap. `siapkanIndeksDanSheetKonten()` melakukan backfill ID lama,
+  menyiapkan sheet `dataKonten`, dan membuat baris untuk konten permintaan lama yang sudah berstatus
+  Proses/Sudah serta memiliki waktu Proses. Transisi baru ke Proses membuat satu baris per konten.
+  Progres parsial dicatat per baris konten; penyelesaian semua konten memerlukan lokasi HDD dan
+  mengalihkan status master menjadi Sudah. Aktivitas rampung per konten dirender dari sheet ini.
 - Referensi hanya dirender sebagai tautan bila diawali `http://` atau `https://`.
 - Status konten: `Belum`, `Proses`, `Sudah` (`rapikanStatus` menyamakan kapitalisasi).
 - Kolom N `isUrgent` hanya berisi boolean (`bacaBoolean` menerima `true`/`TRUE`/`ya`/`1`/`v`).
@@ -30,6 +35,13 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   Server juga mengirim `pernahDibuat` (created_at paling awal) dan `kembaliDiminta`
   (created_at berikutnya) dalam bentuk `{ teks, ms }` untuk baris pelacakan aktivitas
   `Sudah pernah dibuat` / `Kembali diminta untuk dibuat` (`daftarAktivitas`).
+- Gerbang duplikat form **Produk baru** ada di klien: `cariPermintaanKembar()` (nama **mirip**
+  via `kemiripanNama`/`diceBigram` dengan `AMBANG_MIRIP` 0,66, link via `kunciReferensi`)
+  memunculkan `#overlayDuplikat` berisi kartu
+  permintaan lama, dengan pilihan **Batalkan permintaan** atau **Produk ini berbeda**.
+  Pilihan berbeda wajib mengisi link referensi; link yang sama = produk sama (permintaan
+  dibatalkan), link berbeda = lanjut `kirimPermintaan(data)`. Jangan memindahkan cek ini ke
+  `tambahPermintaan`, karena mode **Produk yang sudah ada** memang boleh mengulang produk.
 - Border jenis permintaan: biasa abu bawaan, berulang `#d9a530` (`is-ulang`), urgent
   `#b00020` (`is-urgent`). Urgent selalu menimpa berulang. Jangan memakai `className =`
   untuk kelas tambahan baris — pakai `classList.add` agar `is-ulang`/`is-urgent` tidak
@@ -52,9 +64,21 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
 - Gaya visual: minimalis monokrom. Tambahan UI harus tetap memakai variabel CSS yang ada
   (`--ink`, `--muted`, `--line`, dst), tanpa library atau font eksternal.
 - Halaman **Performa** (`#performa`) bukan halaman terpisah: `#headerDaftar` dan `#app`
-  disembunyikan, isinya dihitung klien dari `semuaItem` lewat `ringkasanPerforma()`.
+  disembunyikan, isinya dihitung klien dari `dataPerforma()` (cache `getPermintaan("semua")`)
+  lewat `ringkasanPerforma()`.
   Jangan menambah fungsi server khusus chart; cukup jaga `status`, `handleBy`, dan `jumlah`
   tetap ada di kontrak data. Filter petugas memakai nilai `none` untuk kolom J kosong.
+- Penyaringan status **wajib di server**: `getPermintaan("aktif")` (Belum/Proses) untuk
+  daftar utama, `getPermintaan("selesai")` untuk tombol ikon checklist `#openSelesai`,
+  `getPermintaan("semua")` hanya untuk performa. Jangan memuat seluruh item selesai untuk
+  daftar utama — data bisa ribuan. Respons tetap membawa `produk` (nama unik seluruh data)
+  untuk dropdown produk lama. Badge `berulang`/riwayat dihitung sebelum penyaringan.
+  Filter **Pemohon** memakai `PEMOHON`/`PEMINTA_TETAP`; nilai `__lain__` = di luar daftar.
+- Pagination daftar dikerjakan di klien: `gambarDaftar()` memotong hasil filter dengan
+  `perHalaman` (20/50/100, default 20) dan `buatPager()` merender kontrol halaman. Jangan
+  menambah parameter offset/limit ke `getPermintaan`; penyaringan status sudah di server.
+  `halamanAktif` wajib direset ke 1 saat pencarian, filter, atau mode berubah, dan pilihan
+  ukuran halaman harus memakai `window.confirm` peringatan performa (batal = nilai kembali).
   Rata-rata waktu pengerjaan = rata-rata selisih L (`processingAt`) ke M (`successAt`)
   item Sudah; line tracker memakai qty semua status, dan rincian produk hanya di popup
   hover tracker (dipisah Sudah dan Belum/Proses), bukan daftar gamblang.
@@ -73,8 +97,9 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
 - Jangan menambah dependensi, build step, atau framework ke project ini.
 
 ## Verifikasi
-Tidak ada linter/build di repo, dan shell/bash tidak tersedia di mesin pengguna ini
-(perintah terminal gagal: "Bash is required"). Verifikasi yang bisa dilakukan:
+Tidak ada linter/build di repo. Shell bash + `node` tersedia, jadi script inline di
+`Index.html` bisa diekstrak (`awk` antara `<script>` dan `</script>`) lalu dicek dengan
+`node --check`. Verifikasi yang bisa dilakukan:
 1. Baca ulang file hasil edit dan cocokkan indeks kolom dengan `memory.md`.
 2. Minta pengguna menjalankan `clasp push` + membuka URL deployment web app
    (Deploy → New deployment → Web app) dan melaporkan hasilnya.
