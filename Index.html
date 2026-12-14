@@ -621,6 +621,7 @@
     /* Modal lokasi, edit, dan hapus bisa dibuka dari sidebar (drawer z-index 40) */
     .lokasi-overlay { z-index: 60; }
     .edit-overlay { z-index: 60; }
+    .performa-overlay { z-index: 60; }
 
     /* Peringatan urgent harus di atas drawer dan modal lokasi */
     .urgent-overlay { z-index: 70; }
@@ -1580,59 +1581,6 @@
 
     .perf-back { margin-top: 4px; }
 
-    .perf-chart {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 24px;
-      margin-top: 26px;
-      padding: 0 0 10px;
-    }
-
-    .perf-col {
-      flex: 1 1 0;
-      max-width: 140px;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .perf-value {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .perf-track {
-      display: flex;
-      align-items: flex-end;
-      width: 100%;
-      height: 150px;
-      padding: 0 10px;
-    }
-
-    .perf-bar {
-      width: 100%;
-      border-radius: 6px 6px 0 0;
-      background: var(--ink);
-    }
-
-    /* Warna batang mengikuti warna badge petugas */
-    .perf-bar.farhan { background: #8a4b2f; }
-    .perf-bar.arga { background: #2f6b66; }
-
-    .perf-name {
-      max-width: 100%;
-      font-size: 12px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
     .perf-legend {
       margin: 2px 0 0;
       font-size: 12px;
@@ -1640,13 +1588,179 @@
       text-align: center;
     }
 
+    /* Pie chart porsi konten selesai per petugas */
+    .perf-pie-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+
+    .perf-pie-bungkus {
+      position: relative;
+      flex: 0 0 auto;
+      width: 172px;
+      height: 172px;
+    }
+
+    .perf-pie {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    .perf-pie::after {
+      content: "";
+      position: absolute;
+      inset: 27%;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .perf-pie-tengah {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      pointer-events: none;
+    }
+
+    .perf-pie-angka {
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .perf-pie-label {
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .perf-pie-legenda {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      min-width: 176px;
+    }
+
+    .perf-pie-legenda li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+    }
+
+    .perf-pie-legenda li:first-child { border-top: 0; }
+
+    .perf-pie-titik {
+      flex: 0 0 auto;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .perf-pie-nama {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .perf-pie-nilai {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top 5 konten: batang horizontal lead terbanyak */
+    .perf-top { margin-top: 26px; }
+
+    .perf-top-baris {
+      animation: naik-muncul .32s cubic-bezier(.2, .7, .3, 1) backwards;
+      animation-delay: var(--tunda, 0ms);
+    }
+
+    .perf-top-baris + .perf-top-baris { margin-top: 14px; }
+
+    .perf-top-kepala {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .perf-top-nama {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .perf-top-nilai {
+      flex: 0 0 auto;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .perf-top-track {
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .perf-top-bar {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ink);
+    }
+
+    .perf-top-meta {
+      margin: 6px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Keterangan saat grafik belum punya data */
+    .perf-kosong {
+      margin-top: 24px;
+      padding: 26px 18px;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .perf-kosong-judul {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .perf-kosong-teks {
+      max-width: 360px;
+      margin: 6px auto 0;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
     .perf-divider {
       margin: 26px 0 0;
       border: 0;
       border-top: 1px solid var(--line);
     }
-
-    .perf-detail { padding-top: 22px; }
 
     .perf-row + .perf-row {
       margin-top: 18px;
@@ -1817,8 +1931,476 @@
       color: var(--faint);
     }
 
+    /* ===== Tab Petugas / Konten / Klasifikasi di bawah divider chart ===== */
+
+    .perf-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      margin-top: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .perf-tab {
+      position: relative;
+      margin-bottom: -1px; /* menimpa garis bawah, seperti tab browser */
+      padding: 8px 16px 9px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: 9px 9px 0 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .perf-tab:hover { color: var(--ink); }
+
+    .perf-tab-count {
+      margin-left: 6px;
+      color: var(--faint);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .perf-tab:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+    }
+
+    /* Tab aktif menyambung ke panel: latar putih menutup garis pemisah */
+    .perf-tab.is-aktif {
+      color: var(--ink);
+      background: #fff;
+      border-color: var(--line);
+    }
+
+    .perf-panels { position: relative; }
+
+    /* Hanya selama transisi: panel yang bergeser keluar dipotong di tepi area */
+    .perf-panels.is-geser { overflow: hidden; }
+
+    .perf-panel { padding-top: 22px; }
+
+    .perf-panels.is-geser .perf-panel.keluar-kiri,
+    .perf-panels.is-geser .perf-panel.keluar-kanan {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+    }
+
+    @keyframes tab-masuk-kiri {
+      from { opacity: 0; transform: translateX(-30px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes tab-masuk-kanan {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes tab-keluar-kiri {
+      from { opacity: 1; transform: none; }
+      to { opacity: 0; transform: translateX(-30px); }
+    }
+
+    @keyframes tab-keluar-kanan {
+      from { opacity: 1; transform: none; }
+      to { opacity: 0; transform: translateX(30px); }
+    }
+
+    .perf-panel.masuk-kiri { animation: tab-masuk-kiri .26s cubic-bezier(.2, .7, .3, 1) both; }
+    .perf-panel.masuk-kanan { animation: tab-masuk-kanan .26s cubic-bezier(.2, .7, .3, 1) both; }
+    .perf-panel.keluar-kiri { animation: tab-keluar-kiri .2s ease both; }
+    .perf-panel.keluar-kanan { animation: tab-keluar-kanan .2s ease both; }
+
+    /* Konten dan klasifikasi disajikan bersama dalam satu alur. */
+    .perf-subsection + .perf-subsection {
+      margin-top: 34px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .perf-subsection-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      animation: naik-muncul .28s cubic-bezier(.2, .7, .3, 1) both;
+    }
+
+    .perf-subsection-title {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+      font-weight: 550;
+      letter-spacing: -.025em;
+    }
+
+    .perf-subsection-note {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .perf-subsection-index {
+      flex: 0 0 auto;
+      color: var(--faint);
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    /* Daftar konten per produk */
+    .konten-ringkas {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .konten-grup {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      animation: naik-muncul .28s cubic-bezier(.2, .7, .3, 1) both;
+      animation-delay: var(--tunda, 0ms);
+    }
+
+    .konten-grup + .konten-grup { margin-top: 10px; }
+
+    .konten-kepala {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .konten-kepala:hover .konten-kepala-nama {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .konten-kepala:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+    }
+
+    .konten-panah {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 13px;
+      transition: transform .18s ease;
+    }
+
+    .konten-grup.is-buka .konten-panah { transform: rotate(90deg); }
+
+    .konten-kepala-nama {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .konten-kepala-meta {
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .konten-isi {
+      padding: 4px 12px 12px;
+      border-top: 1px solid var(--line);
+      animation: naik-muncul .18s ease both;
+    }
+
+    .konten-isi.is-tutup { animation: pop-hilang .16s ease forwards; }
+
+    .konten-bagian {
+      margin: 10px 0 2px;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .konten-daftar {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .konten-baris {
+      display: flex;
+      align-items: baseline;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+      padding: 7px 0;
+      border-top: 1px solid var(--line);
+      animation: naik-muncul .22s cubic-bezier(.2, .7, .3, 1) both;
+      animation-delay: var(--tunda, 0ms);
+    }
+
+    .konten-daftar .konten-baris:first-child { border-top: 0; }
+
+    .konten-baris-nama {
+      flex: 1 1 170px;
+      min-width: 0;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .konten-baris-meta {
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .konten-badge {
+      flex: 0 0 auto;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .konten-badge.is-sudah {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .konten-badge.is-proses { border-style: dashed; }
+
+    /* Area khusus konten dari permintaan berulang pada produk yang sama */
+    .konten-ulang {
+      margin-top: 12px;
+      padding: 10px 10px 4px;
+      border-left: 2px solid var(--ink);
+      background: #fafafa;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .konten-ulang-judul {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .konten-ulang-jumlah {
+      font-weight: 400;
+      color: var(--faint);
+      letter-spacing: 0;
+      text-transform: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .konten-ulang-grup { margin-top: 10px; }
+
+    .konten-ulang-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .konten-ulang-grup .konten-daftar { margin-top: 2px; }
+
+    /* Tombol catat performa di tiap baris konten */
+    .konten-catat {
+      flex: 0 0 auto;
+      padding: 3px 9px;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .konten-catat:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .konten-catat:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .konten-baris-performa {
+      flex: 1 0 100%;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Modal catat performa konten */
+    .performa-konten-nama {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .performa-konten-total {
+      margin: 14px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .performa-konten-catatan {
+      margin: 4px 0 0;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    /* ===== Klasifikasi di bawah daftar konten ===== */
+
+    .klas-grup {
+      animation: naik-muncul .28s cubic-bezier(.2, .7, .3, 1) both;
+      animation-delay: var(--tunda, 0ms);
+    }
+
+    .klas-grup {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .klas-grup.is-belum {
+      margin-top: 24px;
+      border-style: dashed;
+      background: #fafafa;
+    }
+
+    .klas-grup.is-belum .klas-kepala { border-bottom-style: dashed; }
+
+    .klas-kepala {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .klas-jumlah {
+      font-weight: 400;
+      color: var(--faint);
+      letter-spacing: 0;
+      text-transform: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .klas-daftar {
+      list-style: none;
+      margin: 0;
+      padding: 0 12px;
+    }
+
+    .klas-baris {
+      display: flex;
+      align-items: baseline;
+      gap: 4px 10px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+      animation: naik-muncul .22s cubic-bezier(.2, .7, .3, 1) both;
+      animation-delay: var(--tunda, 0ms);
+    }
+
+    .klas-daftar .klas-baris:first-child { border-top: 0; }
+
+    .klas-nama {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .klas-meta {
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .klas-tanda {
+      flex: 1 0 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .klas-badge {
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .klas-badge.is-skor {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .klas-kosong {
+      margin: 0;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .klas-catatan {
+      margin: 10px 0 0;
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--faint);
+    }
+
     @media (max-width: 520px) {
       .perf-tip { grid-template-columns: 1fr; }
+      .perf-pie-area { gap: 20px; }
+      .perf-pie-legenda { width: 100%; }
 
       /* Di layar sempit ketiga input ditumpuk: tenggat, urgent, jumlah */
       .field-row-tiga { grid-template-columns: 1fr; }
@@ -1917,7 +2499,6 @@
     }
 
     /* Halaman performa */
-    .perf-col,
     .perf-legend,
     .perf-row {
       animation: naik-muncul .32s cubic-bezier(.2, .7, .3, 1) backwards;
@@ -2079,6 +2660,47 @@
       </div>
       <p class="count" id="performaCount"></p>
       <div id="performaIsi"></div>
+
+        <!-- Grafik, lalu tab Petugas / Konten & klasifikasi -->
+      <div id="performaTabArea" hidden>
+        <hr class="perf-divider">
+
+        <div class="perf-tabs" role="tablist" aria-label="Bagian performa">
+          <button type="button" class="perf-tab is-aktif" id="tabPetugas" role="tab"
+            aria-selected="true" aria-controls="panelPetugas">Petugas</button>
+          <button type="button" class="perf-tab" id="tabKonten" role="tab"
+            aria-selected="false" aria-controls="panelKonten">Konten &amp; klasifikasi</button>
+        </div>
+
+        <div class="perf-panels">
+          <section class="perf-panel" id="panelPetugas" role="tabpanel" aria-labelledby="tabPetugas">
+            <div id="performaDetail"></div>
+          </section>
+
+          <section class="perf-panel" id="panelKonten" role="tabpanel" aria-labelledby="tabKonten" hidden>
+            <section class="perf-subsection" aria-labelledby="judulRincianKonten">
+              <header class="perf-subsection-head">
+                <div>
+                  <h2 class="perf-subsection-title" id="judulRincianKonten">Rincian konten</h2>
+                  <p class="perf-subsection-note">Progres dan catatan performa per produk.</p>
+                </div>
+                <span class="perf-subsection-index">01 / 02</span>
+              </header>
+              <div id="performaKonten"></div>
+            </section>
+            <section class="perf-subsection" aria-labelledby="judulKlasifikasi">
+              <header class="perf-subsection-head">
+                <div>
+                  <h2 class="perf-subsection-title" id="judulKlasifikasi">Klasifikasi produk</h2>
+                  <p class="perf-subsection-note">Penilaian berdasarkan akumulasi seluruh konten produk.</p>
+                </div>
+                <span class="perf-subsection-index">02 / 02</span>
+              </header>
+              <div id="performaKlasifikasi"></div>
+            </section>
+          </section>
+        </div>
+      </div>
     </section>
 
     <div class="overlay" id="overlay" hidden>
@@ -2187,6 +2809,47 @@
           <div class="modal-actions">
             <button type="button" class="btn-ghost" id="cancelLokasi">Batal</button>
             <button type="submit" class="btn-primary" id="submitLokasi">Simpan &amp; tandai Sudah</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="overlay performa-overlay" id="overlayPerformaKonten" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="performaKontenTitle">
+        <div class="modal-head">
+          <h2 id="performaKontenTitle">Catat performa konten</h2>
+          <button type="button" class="icon-btn" id="closePerformaKonten" aria-label="Tutup">&times;</button>
+        </div>
+
+        <p class="performa-konten-nama" id="performaKontenNama"></p>
+
+        <form id="formPerformaKonten" autocomplete="off">
+          <label class="field">Tanggal catatan
+            <input type="date" name="tanggal" id="tanggalHarian" required>
+          </label>
+
+          <div class="field-row">
+            <label class="field">Lead hari itu
+              <input type="number" name="lead" id="leadHarian" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field">Paid hari itu
+              <input type="number" name="paid" id="paidHarian" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+          </div>
+
+          <label class="field">Biaya iklan hari itu (Rp)
+            <input type="number" name="biaya" id="biayaHarian" min="0" step="1" inputmode="numeric" placeholder="0">
+          </label>
+
+          <p class="performa-konten-total" id="totalKontenInfo"></p>
+          <p class="performa-konten-catatan" id="harianInfo"></p>
+          <p class="performa-konten-catatan">Angka yang kamu isi adalah tambahan hari itu. Bila tanggal itu sudah punya catatan, angkanya dijumlahkan — riwayat harian tidak pernah dihapus.</p>
+
+          <p class="form-error" id="performaKontenError" hidden></p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" id="cancelPerformaKonten">Batal</button>
+            <button type="submit" class="btn-primary" id="submitPerformaKonten">Simpan</button>
           </div>
         </form>
       </div>
@@ -3637,6 +4300,14 @@
       var performa = document.getElementById('performa');
       var performaCount = document.getElementById('performaCount');
       var performaIsi = document.getElementById('performaIsi');
+      var performaTabArea = document.getElementById('performaTabArea');
+      var performaDetail = document.getElementById('performaDetail');
+      var performaKonten = document.getElementById('performaKonten');
+      var performaKlasifikasi = document.getElementById('performaKlasifikasi');
+      var panelPetugas = document.getElementById('panelPetugas');
+      var panelKonten = document.getElementById('panelKonten');
+      var tabPetugas = document.getElementById('tabPetugas');
+      var tabKonten = document.getElementById('tabKonten');
 
       // Angka konten dari teks jumlah ("3 video" -> 3, "1.000" -> 1000),
       // sama dengan angkaDariTeks() di server.
@@ -3650,6 +4321,834 @@
       // bukan hanya kumpulan data yang sedang tampil di daftar.
       function dataPerforma() {
         return cacheDaftar.semua || semuaItem;
+      }
+
+      // Selisih waktu Proses -> Selesai satu baris konten (ms).
+      // null bila salah satu waktu belum tercatat / tidak masuk akal.
+      function durasiKonten(konten) {
+        var mulai = konten.mulai && typeof konten.mulai.ms === 'number' ? konten.mulai.ms : null;
+        var selesai = konten.selesai && typeof konten.selesai.ms === 'number' ? konten.selesai.ms : null;
+        if (mulai === null || selesai === null || selesai < mulai) return null;
+        return selesai - mulai;
+      }
+
+      // Semua baris sheet dataKonten yang ikut terkirim bersama permintaannya,
+      // diratakan jadi satu daftar dengan konteks produknya.
+      function semuaKonten() {
+        var hasil = [];
+
+        dataPerforma().forEach(function (item) {
+          (item.konten || []).forEach(function (konten) {
+            hasil.push({
+              id: konten.id || '',
+              nama: String(konten.nama || '').trim(),
+              status: statusValue(konten.status),
+              petugas: String(konten.petugas || item.handleBy || '').trim(),
+              lead: typeof konten.lead === 'number' ? konten.lead : angkaKonten(konten.lead),
+              paid: typeof konten.paid === 'number' ? konten.paid : angkaKonten(konten.paid),
+              biaya: typeof konten.biaya === 'number' ? konten.biaya : angkaKonten(konten.biaya),
+              harian: Array.isArray(konten.harian) ? konten.harian : [],
+              tayang: String(konten.tayang || '').trim(),
+              terakhir: String(konten.terakhir || '').trim(),
+              durasi: durasiKonten(konten),
+              produk: String(item.nama || '').trim(),
+              requestId: item.requestId || '',
+              createdAt: item.createdAt || ''
+            });
+          });
+        });
+
+        return hasil;
+      }
+
+      // Kelompokkan konten per produk. Permintaan pertama (bukan `berulang`)
+      // jadi data utama; permintaan berikutnya masuk area "Permintaan berulang".
+      function kelompokKonten() {
+        var peta = {};
+        var urut = [];
+
+        dataPerforma().forEach(function (item) {
+          var daftar = item.konten || [];
+          var nama = String(item.nama || '').trim();
+          if (!nama || !daftar.length) return;
+
+          var kunci = nama.toLowerCase();
+          if (!peta[kunci]) {
+            peta[kunci] = {
+              nama: nama,
+              kunci: kunci,
+              permintaan: [],
+              total: 0,
+              selesai: 0,
+              utama: null,
+              ulang: []
+            };
+            urut.push(peta[kunci]);
+          }
+
+          peta[kunci].permintaan.push({
+            item: item,
+            konten: daftar,
+            berulang: item.berulang === true,
+            tanggal: String(item.createdAt || '').trim()
+          });
+        });
+
+        urut.forEach(function (grup) {
+          var utama = null;
+          grup.permintaan.forEach(function (permintaan) {
+            if (utama === null && !permintaan.berulang) utama = permintaan;
+          });
+          if (!utama) utama = grup.permintaan[0];
+
+          grup.utama = utama;
+          grup.ulang = grup.permintaan.filter(function (permintaan) {
+            return permintaan !== utama;
+          });
+
+          grup.permintaan.forEach(function (permintaan) {
+            permintaan.konten.forEach(function (konten) {
+              grup.total += 1;
+              if (statusValue(konten.status) === 'sudah') grup.selesai += 1;
+            });
+          });
+        });
+
+        urut.sort(function (a, b) { return a.nama.localeCompare(b.nama); });
+        return urut;
+      }
+
+      // ===== Klasifikasi performa konten =====
+      // Setiap dimensi diberi skor 0..3 (terendah..terbaik), lalu skornya
+      // dijumlahkan (0..9) dan dipetakan ke tiga label winning.
+      var KATEGORI_WINNING = [
+        { kunci: 'banget', label: 'Winning banget' },
+        { kunci: 'agak', label: 'Agak winning' },
+        { kunci: 'winning', label: 'Winning' },
+        { kunci: 'under', label: 'Under perfome' },
+        { kunci: 'anggeran', label: 'Anggeran' }
+      ];
+
+      function formatRupiah(nilai) {
+        return 'Rp' + String(Math.round(nilai)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      // CPA = biaya iklan / jumlah lead (biaya rata-rata per 1 lead), bukan per
+      // paid. CPA paid hanya informasi tambahan.
+      function kelasCpaKonten(cpa) {
+        if (cpa === null) return null;
+        if (cpa < 50000) return { label: 'CPA lead <50rb', skor: 3 };
+        if (cpa < 55000) return { label: 'CPA lead 50-55rb', skor: 2 };
+        if (cpa < 60000) return { label: 'CPA lead 55-59rb', skor: 1 };
+        return { label: 'CPA lead >60rb', skor: 0 };
+      }
+
+      function kelasLeadsKonten(lead) {
+        if (lead > 400) return { label: 'Leads >400', skor: 3 };
+        if (lead > 200) return { label: 'Leads 200-400', skor: 2 };
+        if (lead >= 150) return { label: 'Leads 150-200', skor: 1 };
+        return { label: 'Leads <150', skor: 0 };
+      }
+
+      // Rentang catatan: 0-3 hari, 4-14 hari, 15-30 hari, >30 hari.
+      function kelasSustainableKonten(hari) {
+        if (hari === null) return null;
+        if (hari > 30) return { label: '>1 bulan', skor: 3 };
+        if (hari > 14) return { label: '1 bulan', skor: 2 };
+        if (hari > 3) return { label: '2 minggu', skor: 1 };
+        return { label: '3 hari', skor: 0 };
+      }
+
+      // Akumulasi seluruh baris konten per produk (nama produk, tanpa beda
+      // besar/kecil huruf). Satu produk bisa punya sampai 6 konten.
+      function produkKlasifikasi() {
+        var peta = {};
+
+        semuaKonten().forEach(function (konten) {
+          var nama = String(konten.produk || '').trim();
+          if (!nama) return;
+
+          var kunci = nama.toLowerCase();
+          if (!peta[kunci]) {
+            peta[kunci] = {
+              nama: nama,
+              kunci: kunci,
+              lead: 0,
+              paid: 0,
+              biaya: 0,
+              konten: 0,
+              tayang: '',
+              terakhir: ''
+            };
+          }
+
+          var produk = peta[kunci];
+          produk.lead += konten.lead;
+          produk.paid += konten.paid;
+          produk.biaya += konten.biaya;
+          produk.konten += 1;
+
+          // Rentang catatan produk: catatan paling awal sampai paling akhir
+          // dari seluruh kontennya (bukan tanggal konten dibuat / hari ini).
+          var isoAwal = tanggalIsoDariTeks(String(konten.tayang || '').slice(0, 10));
+          var isoAkhir = tanggalIsoDariTeks(String(konten.terakhir || '').slice(0, 10)) || isoAwal;
+          if (isoAwal) {
+            var isoAwalLama = tanggalIsoDariTeks(produk.tayang);
+            if (!isoAwalLama || isoAwal < isoAwalLama) {
+              var bagianAwal = isoAwal.split('-');
+              produk.tayang = bagianAwal[2] + '/' + bagianAwal[1] + '/' + bagianAwal[0];
+            }
+          }
+          if (isoAkhir) {
+            var isoTerakhirLama = tanggalIsoDariTeks(produk.terakhir);
+            if (!isoTerakhirLama || isoAkhir > isoTerakhirLama) {
+              var bagianAkhir = isoAkhir.split('-');
+              produk.terakhir = bagianAkhir[2] + '/' + bagianAkhir[1] + '/' + bagianAkhir[0];
+            }
+          }
+        });
+
+        var hasil = Object.keys(peta).map(function (kunci) { return peta[kunci]; });
+        hasil.forEach(function (produk) { produk.hasil = klasifikasiProduk(produk); });
+        hasil.sort(function (a, b) { return b.lead - a.lead || a.nama.localeCompare(b.nama); });
+        return hasil;
+      }
+
+      // Batas rentang catatan (hari) tiap tingkat. Dipakai untuk menilai apakah
+      // sebuah produk gagal di dimensi waktu karena lebih cepat atau lebih
+      // lambat dari target tingkat itu.
+      var BATAS_WAKTU_TINGKAT = {
+        1: { min: 4, max: 14 },
+        2: { min: 15, max: 30 },
+        3: { min: 31, max: Infinity }
+      };
+
+      function cocokWaktuTingkat(hari, tingkat) {
+        var batas = BATAS_WAKTU_TINGKAT[tingkat];
+        return hari >= batas.min && hari <= batas.max;
+      }
+
+      function namaTingkat(tingkat) {
+        return tingkat === 3 ? 'banget' : (tingkat === 2 ? 'agak' : 'under');
+      }
+
+      // Penilaian ketat per produk. Tiap tingkat punya tiga acuan: CPA lead,
+      // leads, dan rentang catatan.
+      // - 3 acuan cocok -> masuk tingkat itu.
+      // - 2 acuan cocok dan yang gagal CPA/leads -> cek sekali ke tingkat di
+      //   bawahnya; gagal di situ = Anggeran.
+      // - 2 acuan cocok dan yang gagal hanya rentang waktu -> lihat arahnya:
+      //   lebih cepat dari target tingkat itu naik satu tingkat (maks Winning
+      //   banget), lebih lambat = Anggeran. Aturan arah ini hanya untuk waktu.
+      // Data yang belum lengkap tidak dinilai sama sekali (grup Belum dinilai).
+      function klasifikasiProduk(produk) {
+        // Acuan klasifikasi = CPA lead (biaya / lead). CPA paid hanya info.
+        var cpa = produk.lead > 0 && produk.biaya > 0 ? produk.biaya / produk.lead : null;
+        var cpaPaid = produk.paid > 0 && produk.biaya > 0 ? produk.biaya / produk.paid : null;
+        var hari = rentangCatatan(produk.tayang, produk.terakhir);
+        var cpaKelas = kelasCpaKonten(cpa);
+        var sustainKelas = kelasSustainableKonten(hari);
+
+        if (!cpaKelas || !sustainKelas) {
+          var alasan = [];
+          if (hari === null) alasan.push('tanggal catatan belum diisi');
+          if (cpa === null) alasan.push('biaya iklan dan lead belum diisi');
+          return { dinilai: false, alasan: alasan.join('; ') };
+        }
+
+        var leadsKelas = kelasLeadsKonten(produk.lead);
+        var kunci = 'anggeran';
+
+        for (var tingkat = 3; tingkat >= 1; tingkat--) {
+          var cocokCpa = cpaKelas.skor >= tingkat;
+          var cocokLeads = leadsKelas.skor >= tingkat;
+          var cocokWaktu = cocokWaktuTingkat(hari, tingkat);
+          var cocok = (cocokCpa ? 1 : 0) + (cocokLeads ? 1 : 0) + (cocokWaktu ? 1 : 0);
+
+          if (cocok === 3) {
+            kunci = namaTingkat(tingkat);
+            break;
+          }
+
+          if (cocok === 2 && !cocokWaktu) {
+            kunci = sustainKelas.skor < tingkat
+              ? namaTingkat(Math.min(3, tingkat + 1))
+              : 'anggeran';
+            break;
+          }
+
+          if (cocok === 2) {
+            var turun = tingkat - 1;
+            if (turun >= 1 &&
+                cpaKelas.skor >= turun &&
+                leadsKelas.skor >= turun &&
+                sustainKelas.skor >= turun) {
+              kunci = namaTingkat(turun);
+            }
+            break;
+          }
+        }
+
+        return {
+          dinilai: true,
+          cpa: cpa,
+          cpaPaid: cpaPaid,
+          hari: hari,
+          cpaKelas: cpaKelas,
+          leadsKelas: leadsKelas,
+          sustainKelas: sustainKelas,
+          kategori: KATEGORI_WINNING.filter(function (k) { return k.kunci === kunci; })[0]
+        };
+      }
+
+      // Warna pie mengikuti warna badge petugas yang sudah dipakai.
+      var WARNA_PETUGAS = { farhan: '#8a4b2f', arga: '#2f6b66' };
+
+      function warnaPetugas(nama) {
+        var kunci = String(nama || '').trim().toLowerCase();
+        return WARNA_PETUGAS[kunci] || '#7a7a7a';
+      }
+
+      // Grafik mengikuti tab aktif: pie petugas atau top 5 konten.
+      function renderGrafikPerforma(konten) {
+        performaIsi.innerHTML = '';
+
+        if (tabPerformaAktif === 'konten') {
+          renderGrafikKonten(konten);
+          return;
+        }
+
+        var peta = {};
+        var urut = [];
+
+        konten.forEach(function (k) {
+          if (k.status !== 'sudah') return;
+          var nama = k.petugas || 'Tanpa petugas';
+          var kunci = nama.toLowerCase();
+          if (!peta[kunci]) {
+            peta[kunci] = { nama: nama, jumlah: 0, warna: warnaPetugas(nama) };
+            urut.push(peta[kunci]);
+          }
+          peta[kunci].jumlah += 1;
+        });
+
+        urut.sort(function (a, b) { return b.jumlah - a.jumlah; });
+
+        var total = urut.reduce(function (jumlah, d) { return jumlah + d.jumlah; }, 0);
+        if (!total) {
+          var kosong = el('div', 'perf-kosong');
+          kosong.appendChild(el('p', 'perf-kosong-judul', 'Belum ada konten selesai'));
+          kosong.appendChild(el('p', 'perf-kosong-teks',
+            'Pie chart muncul setelah ada konten berstatus Sudah pada sheet dataKonten.'));
+          performaIsi.appendChild(kosong);
+          return;
+        }
+
+        // conic-gradient: tiap petugas jadi satu potongan sesuai porsinya
+        var bagian = [];
+        var mulai = 0;
+        urut.forEach(function (d) {
+          var akhir = mulai + (d.jumlah / total) * 100;
+          bagian.push(d.warna + ' ' + mulai.toFixed(2) + '% ' + akhir.toFixed(2) + '%');
+          mulai = akhir;
+        });
+
+        var bungkus = el('div', 'perf-pie-bungkus');
+        var pie = el('div', 'perf-pie');
+        pie.style.background = 'conic-gradient(' + bagian.join(', ') + ')';
+        pie.setAttribute('role', 'img');
+        pie.setAttribute('aria-label', urut.map(function (d) {
+          return d.nama + ': ' + d.jumlah + ' konten';
+        }).join(', '));
+
+        var tengah = el('div', 'perf-pie-tengah');
+        tengah.appendChild(el('span', 'perf-pie-angka', String(total)));
+        tengah.appendChild(el('span', 'perf-pie-label', 'konten selesai'));
+
+        bungkus.appendChild(pie);
+        bungkus.appendChild(tengah);
+
+        var legenda = el('ul', 'perf-pie-legenda');
+        urut.forEach(function (d) {
+          var li = el('li');
+          var titik = el('span', 'perf-pie-titik');
+          titik.style.background = d.warna;
+          li.appendChild(titik);
+          li.appendChild(el('span', 'perf-pie-nama', d.nama));
+          li.appendChild(el('span', 'perf-pie-nilai', d.jumlah + ' \u00B7 ' + persen(d.jumlah, total)));
+          legenda.appendChild(li);
+        });
+
+        var grafik = el('div', 'perf-pie-area');
+        grafik.appendChild(bungkus);
+        grafik.appendChild(legenda);
+        performaIsi.appendChild(grafik);
+        performaIsi.appendChild(
+          el('p', 'perf-legend', 'Perbandingan ' + total + ' konten selesai antar petugas')
+        );
+      }
+
+      // Top 5 konten: lead terbanyak, lalu waktu pengerjaan paling singkat.
+      function renderGrafikKonten(konten) {
+        var daftar = konten.filter(function (k) {
+          return k.status === 'sudah' && k.lead > 0;
+        });
+
+        if (!daftar.length) {
+          var kosong = el('div', 'perf-kosong');
+          kosong.appendChild(el('p', 'perf-kosong-judul', 'Peringkat konten belum tersedia'));
+          kosong.appendChild(el('p', 'perf-kosong-teks',
+            'Isi kolom lead (I) pada sheet dataKonten untuk melihat 5 konten dengan lead terbanyak.'));
+          performaIsi.appendChild(kosong);
+          return;
+        }
+
+        daftar.sort(function (a, b) {
+          if (b.lead !== a.lead) return b.lead - a.lead;
+          var durasiA = a.durasi === null ? Infinity : a.durasi;
+          var durasiB = b.durasi === null ? Infinity : b.durasi;
+          if (durasiA !== durasiB) return durasiA < durasiB ? -1 : 1;
+          return a.nama.localeCompare(b.nama);
+        });
+
+        var top = daftar.slice(0, 5);
+        var puncak = top[0].lead;
+        var grafik = el('div', 'perf-top');
+
+        top.forEach(function (k, i) {
+          var baris = el('div', 'perf-top-baris');
+          baris.style.setProperty('--tunda', i * 40 + 'ms');
+
+          var kepala = el('div', 'perf-top-kepala');
+          var nama = el('span', 'perf-top-nama', k.nama || k.id);
+          nama.title = nama.textContent;
+          kepala.appendChild(nama);
+          kepala.appendChild(el('span', 'perf-top-nilai', k.lead + ' lead'));
+          baris.appendChild(kepala);
+
+          var jalur = el('div', 'perf-top-track');
+          var batang = el('div', 'perf-top-bar');
+          batang.style.width = Math.max(4, Math.round((k.lead / puncak) * 100)) + '%';
+          jalur.appendChild(batang);
+          baris.appendChild(jalur);
+
+          var meta = [k.produk];
+          if (k.petugas) meta.push(k.petugas);
+          if (k.durasi !== null) meta.push(durasiTeks(k.durasi));
+          baris.appendChild(el('p', 'perf-top-meta', meta.join(' \u00B7 ')));
+
+          grafik.appendChild(baris);
+        });
+
+        performaIsi.appendChild(grafik);
+        performaIsi.appendChild(
+          el('p', 'perf-legend', '5 konten dengan lead terbanyak, diurutkan waktu pengerjaan tercepat')
+        );
+      }
+
+      // Sebaran produk per kategori (grafik tab Klasifikasi).
+      function renderGrafikKlasifikasi() {
+        var hasil = produkKlasifikasi().filter(function (p) { return p.hasil.dinilai; });
+
+        if (!hasil.length) {
+          var kosong = el('div', 'perf-kosong');
+          kosong.appendChild(el('p', 'perf-kosong-judul', 'Klasifikasi belum tersedia'));
+          kosong.appendChild(el('p', 'perf-kosong-teks',
+            'Isi tanggal catatan, biaya iklan, dan lead pada konten agar CPA lead dan kategori produk bisa dihitung.'));
+          performaIsi.appendChild(kosong);
+          return;
+        }
+
+        var peta = {};
+        hasil.forEach(function (p) {
+          peta[p.hasil.kategori.kunci] = (peta[p.hasil.kategori.kunci] || 0) + 1;
+        });
+
+        var puncak = 0;
+        KATEGORI_WINNING.forEach(function (kategori) {
+          puncak = Math.max(puncak, peta[kategori.kunci] || 0);
+        });
+
+        var grafik = el('div', 'perf-top');
+        KATEGORI_WINNING.forEach(function (kategori, i) {
+          var jumlah = peta[kategori.kunci] || 0;
+
+          var baris = el('div', 'perf-top-baris');
+          baris.style.setProperty('--tunda', i * 40 + 'ms');
+
+          var kepala = el('div', 'perf-top-kepala');
+          kepala.appendChild(el('span', 'perf-top-nama', kategori.label));
+          kepala.appendChild(el('span', 'perf-top-nilai', jumlah + ' produk'));
+          baris.appendChild(kepala);
+
+          var jalur = el('div', 'perf-top-track');
+          var batang = el('div', 'perf-top-bar');
+          batang.style.width = jumlah ? Math.max(4, Math.round((jumlah / puncak) * 100)) + '%' : '0%';
+          jalur.appendChild(batang);
+          baris.appendChild(jalur);
+
+          grafik.appendChild(baris);
+        });
+
+        performaIsi.appendChild(grafik);
+        performaIsi.appendChild(
+          el('p', 'perf-legend', 'Sebaran ' + hasil.length + ' produk yang sudah punya CPA dan rentang catatan')
+        );
+      }
+
+      // Produk yang sedang dibuka, diingat antar render (kunci = nama produk).
+      var grupKontenBuka = {};
+
+      // Satu baris konten: nama, petugas + waktu + lead, lalu status.
+      function daftarKonten(daftar) {
+        var ul = el('ul', 'konten-daftar');
+
+        daftar.forEach(function (konten, i) {
+          var li = el('li', 'konten-baris');
+          li.style.setProperty('--tunda', Math.min(i, 10) * 24 + 'ms');
+
+          var nama = el('span', 'konten-baris-nama', String(konten.nama || konten.id || '').trim());
+          nama.title = nama.textContent;
+          li.appendChild(nama);
+
+          var meta = [];
+          if (konten.petugas) meta.push(String(konten.petugas).trim());
+          var durasi = durasiKonten(konten);
+          if (statusValue(konten.status) === 'sudah' && durasi !== null) meta.push(durasiTeks(durasi));
+          if (meta.length) li.appendChild(el('span', 'konten-baris-meta', meta.join(' \u00B7 ')));
+
+          var status = statusValue(konten.status);
+          li.appendChild(el('span', 'konten-badge is-' + status,
+            status === 'sudah' ? 'Sudah' : status === 'proses' ? 'Proses' : 'Belum'));
+
+          var catat = el('button', 'konten-catat', 'Catat');
+          catat.type = 'button';
+          catat.setAttribute('aria-label', 'Catat performa ' + (konten.nama || 'konten ini'));
+          catat.addEventListener('click', function () { bukaPerformaKontenModal(konten); });
+          li.appendChild(catat);
+
+          // Lead dan paid kumulatif + rentang hari catatan konten
+          var lead = typeof konten.lead === 'number' ? konten.lead : angkaKonten(konten.lead);
+          var paid = typeof konten.paid === 'number' ? konten.paid : angkaKonten(konten.paid);
+          var performa = [];
+          if (lead) performa.push(lead + ' lead');
+          if (paid) performa.push(paid + ' paid');
+          var hari = rentangCatatan(konten.tayang, konten.terakhir);
+          if (hari !== null) performa.push('catatan ' + hari + ' hari');
+          if (performa.length) {
+            li.appendChild(el('span', 'konten-baris-performa', performa.join(' \u00B7 ')));
+          }
+
+          ul.appendChild(li);
+        });
+
+        return ul;
+      }
+
+      // Satu grup produk: daftar permintaan utamanya, plus area khusus
+      // berisi konten dari permintaan berulang.
+      function buatGrupKonten(grup, i) {
+        var buka = !!grupKontenBuka[grup.kunci];
+        var idIsi = 'kontenIsi' + i;
+
+        var blok = el('div', 'konten-grup' + (buka ? ' is-buka' : ''));
+
+        var kepala = el('button', 'konten-kepala');
+        kepala.type = 'button';
+        kepala.setAttribute('aria-expanded', buka ? 'true' : 'false');
+        kepala.setAttribute('aria-controls', idIsi);
+        kepala.appendChild(el('span', 'konten-panah', '\u203A'));
+        kepala.appendChild(el('span', 'konten-kepala-nama', grup.nama));
+
+        var meta = grup.total + ' konten \u00B7 ' + grup.selesai + ' selesai';
+        if (grup.permintaan.length > 1) meta += ' \u00B7 ' + grup.permintaan.length + ' permintaan';
+        kepala.appendChild(el('span', 'konten-kepala-meta', meta));
+
+        var isi = el('div', 'konten-isi');
+        isi.id = idIsi;
+        isi.hidden = !buka;
+
+        if (grup.ulang.length) {
+          isi.appendChild(el('p', 'konten-bagian',
+            'Permintaan utama \u00B7 ' + (grup.utama.tanggal || 'tanpa tanggal')));
+        }
+        isi.appendChild(daftarKonten(grup.utama.konten));
+
+        if (grup.ulang.length) {
+          var area = el('div', 'konten-ulang');
+
+          var judul = el('p', 'konten-ulang-judul');
+          judul.appendChild(el('span', null, 'Permintaan berulang'));
+          judul.appendChild(el('span', 'konten-ulang-jumlah', grup.ulang.length + ' permintaan'));
+          area.appendChild(judul);
+
+          grup.ulang.forEach(function (permintaan) {
+            var sub = el('div', 'konten-ulang-grup');
+
+            var metaUlang = el('p', 'konten-ulang-meta');
+            metaUlang.appendChild(el('span', null, permintaan.tanggal || 'Tanpa tanggal'));
+            metaUlang.appendChild(el('span', 'konten-ulang-jumlah', permintaan.konten.length + ' konten'));
+            sub.appendChild(metaUlang);
+
+            sub.appendChild(daftarKonten(permintaan.konten));
+            area.appendChild(sub);
+          });
+
+          isi.appendChild(area);
+        }
+
+        kepala.addEventListener('click', function () {
+          var dibuka = isi.hidden;
+          if (dibuka) bukaSegera(isi);
+          else tutupBeranimasi(isi, 'is-tutup', 160);
+          kepala.setAttribute('aria-expanded', dibuka ? 'true' : 'false');
+          blok.classList.toggle('is-buka', dibuka);
+          grupKontenBuka[grup.kunci] = dibuka;
+        });
+
+        blok.appendChild(kepala);
+        blok.appendChild(isi);
+        return blok;
+      }
+
+      // Daftar konten expandable per produk untuk panel tab Konten.
+      function renderKontenPerforma() {
+        performaKonten.innerHTML = '';
+
+        var grup = kelompokKonten();
+        if (!grup.length) {
+          performaKonten.appendChild(
+            el('div', 'state', 'Belum ada konten pada sheet dataKonten.')
+          );
+          return;
+        }
+
+        var total = grup.reduce(function (jumlah, g) { return jumlah + g.total; }, 0);
+        var selesai = grup.reduce(function (jumlah, g) { return jumlah + g.selesai; }, 0);
+        performaKonten.appendChild(el('p', 'konten-ringkas',
+          total + ' konten dari ' + grup.length + ' produk \u00B7 ' + selesai + ' sudah selesai'));
+
+        grup.forEach(function (g, i) {
+          var blok = buatGrupKonten(g, i);
+          blok.style.setProperty('--tunda', Math.min(i, 8) * 32 + 'ms');
+          performaKonten.appendChild(blok);
+        });
+      }
+
+      // Panel tab Klasifikasi: produk dikelompokkan per kategori.
+      function renderKlasifikasiPerforma() {
+        performaKlasifikasi.innerHTML = '';
+
+        var produk = produkKlasifikasi();
+        if (!produk.length) {
+          performaKlasifikasi.appendChild(
+            el('div', 'state', 'Belum ada konten pada sheet dataKonten.')
+          );
+          return;
+        }
+
+        var dinilai = produk.filter(function (p) { return p.hasil.dinilai; });
+        var belum = produk.filter(function (p) { return !p.hasil.dinilai; });
+
+        performaKlasifikasi.appendChild(el('p', 'konten-ringkas',
+          dinilai.length + ' produk dinilai dari ' + produk.length + ' produk' +
+          (belum.length ? ' \u00B7 ' + belum.length + ' belum bisa dinilai' : '')));
+
+        KATEGORI_WINNING.forEach(function (kategori) {
+          var isi = dinilai.filter(function (p) { return p.hasil.kategori.kunci === kategori.kunci; });
+          var blok = buatGrupKlasifikasi(kategori.label, isi, false);
+          blok.style.setProperty('--tunda', KATEGORI_WINNING.indexOf(kategori) * 45 + 'ms');
+          performaKlasifikasi.appendChild(blok);
+        });
+
+        if (belum.length) {
+          var blokBelum = buatGrupKlasifikasi('Belum dinilai', belum, true);
+          blokBelum.style.setProperty('--tunda', KATEGORI_WINNING.length * 45 + 'ms');
+          performaKlasifikasi.appendChild(blokBelum);
+        }
+
+        performaKlasifikasi.appendChild(el('p', 'klas-catatan',
+          'Penilaian ketat per produk (akumulasi seluruh konten): Winning banget = CPA lead ' +
+          '<50rb, leads >400, rentang catatan >1 bulan. Agak winning = CPA lead 50-55rb, leads ' +
+          '200-400, rentang catatan 1 bulan. Under winning = CPA lead 55-59rb, leads 150-200, ' +
+          'rentang catatan 2 minggu. Bila 2 dari 3 acuan terpenuhi dan yang gagal CPA/leads, ' +
+          'produk dicek sekali ke tingkat di bawahnya; gagal di situ = Anggeran. Bila yang gagal ' +
+          'hanya rentang catatan: lebih cepat dari target tingkat itu naik satu tingkat (maks ' +
+          'Winning banget), lebih lambat = Anggeran. CPA = total biaya ÷ total lead; CPA paid ' +
+          'ditampilkan sebagai informasi, bukan acuan.'));
+      }
+
+      function buatGrupKlasifikasi(judul, daftar, belum) {
+        var blok = el('div', 'klas-grup' + (belum ? ' is-belum' : ''));
+
+        var kepala = el('p', 'klas-kepala');
+        kepala.appendChild(el('span', null, judul));
+        kepala.appendChild(el('span', 'klas-jumlah', daftar.length + ' produk'));
+        blok.appendChild(kepala);
+
+        if (!daftar.length) {
+          blok.appendChild(el('p', 'klas-kosong',
+            belum ? 'Semua produk sudah bisa dinilai.' : 'Belum ada produk di kategori ini.'));
+          return blok;
+        }
+
+        var ul = el('ul', 'klas-daftar');
+        daftar.forEach(function (produk, i) {
+          var baris = buatBarisKlasifikasi(produk);
+          baris.style.setProperty('--tunda', Math.min(i, 10) * 24 + 'ms');
+          ul.appendChild(baris);
+        });
+        blok.appendChild(ul);
+        return blok;
+      }
+
+      function buatBarisKlasifikasi(produk) {
+        var hasil = produk.hasil;
+        var li = el('li', 'klas-baris');
+
+        var nama = el('span', 'klas-nama', produk.nama);
+        nama.title = nama.textContent;
+        li.appendChild(nama);
+
+        var meta = [produk.konten + ' konten'];
+        if (hasil.dinilai) {
+          meta.push('CPA lead ' + formatRupiah(hasil.cpa));
+          if (hasil.cpaPaid !== null) meta.push('CPA paid ' + formatRupiah(hasil.cpaPaid));
+          meta.push(produk.lead + ' lead');
+          meta.push(produk.paid + ' paid');
+          meta.push('biaya ' + formatRupiah(produk.biaya));
+          meta.push('catatan ' + hasil.hari + ' hari');
+        } else {
+          meta.push(hasil.alasan);
+        }
+        li.appendChild(el('span', 'klas-meta', meta.join(' \u00B7 ')));
+
+        var tanda = el('span', 'klas-tanda');
+        if (hasil.dinilai) {
+          tanda.appendChild(el('span', 'klas-badge', hasil.cpaKelas.label));
+          tanda.appendChild(el('span', 'klas-badge', hasil.leadsKelas.label));
+          tanda.appendChild(el('span', 'klas-badge', hasil.sustainKelas.label));
+        }
+        li.appendChild(tanda);
+        return li;
+      }
+
+      // ===== Catat performa iklan konten (lead, paid, biaya, tanggal tayang) =====
+
+      var overlayPerformaKonten = document.getElementById('overlayPerformaKonten');
+      var formPerformaKonten = document.getElementById('formPerformaKonten');
+      var performaKontenNama = document.getElementById('performaKontenNama');
+      var tanggalHarian = document.getElementById('tanggalHarian');
+      var leadHarian = document.getElementById('leadHarian');
+      var paidHarian = document.getElementById('paidHarian');
+      var biayaHarian = document.getElementById('biayaHarian');
+      var harianInfo = document.getElementById('harianInfo');
+      var totalKontenInfo = document.getElementById('totalKontenInfo');
+      var performaKontenError = document.getElementById('performaKontenError');
+      var submitPerformaKonten = document.getElementById('submitPerformaKonten');
+      var kontenPerformaAktif = null;
+
+      function tanggalHariIniIso() {
+        var kini = new Date();
+        var bulan = ('0' + (kini.getMonth() + 1)).slice(-2);
+        var hari = ('0' + kini.getDate()).slice(-2);
+        return kini.getFullYear() + '-' + bulan + '-' + hari;
+      }
+
+      // Rincian harian tersimpan untuk satu tanggal ISO (yyyy-MM-dd).
+      function harianUntukTanggal(konten, iso) {
+        var daftar = (konten && konten.harian) || [];
+        for (var i = 0; i < daftar.length; i++) {
+          if (tanggalIsoDariTeks(String(daftar[i].tanggal || '').slice(0, 10)) === iso) {
+            return daftar[i];
+          }
+        }
+        return null;
+      }
+
+      // Field selalu mulai dari 0: angka yang dikirim adalah tambahan untuk
+      // tanggal itu, bukan pengganti baris yang sudah ada.
+      function isiNilaiHarian() {
+        if (!kontenPerformaAktif) return;
+        var isi = harianUntukTanggal(kontenPerformaAktif, tanggalHarian.value);
+        leadHarian.value = 0;
+        paidHarian.value = 0;
+        biayaHarian.value = 0;
+        if (!isi) {
+          harianInfo.textContent = 'Belum ada catatan pada tanggal ini.';
+          return;
+        }
+        var leadIsi = angkaKonten(isi.lead);
+        var paidIsi = angkaKonten(isi.paid);
+        var biayaIsi = angkaKonten(isi.biaya);
+        harianInfo.textContent = 'Sudah tercatat pada tanggal ini: ' + leadIsi + ' lead \u00B7 ' +
+          paidIsi + ' paid \u00B7 ' + (biayaIsi > 0 ? 'biaya ' + formatRupiah(biayaIsi) : 'biaya belum diisi') +
+          '. Angka yang kamu isi akan ditambahkan ke catatan itu.';
+      }
+
+      // Lama catatan: dd/MM/yyyy catatan pertama -> dd/MM/yyyy catatan terakhir.
+      // Bukan dari tanggal konten dibuat sampai hari ini.
+      function rentangCatatan(mulaiTeks, akhirTeks) {
+        var mulaiIso = tanggalIsoDariTeks(String(mulaiTeks || '').slice(0, 10));
+        if (!mulaiIso) return null;
+        var akhirIso = tanggalIsoDariTeks(String(akhirTeks || '').slice(0, 10)) || mulaiIso;
+
+        var awal = mulaiIso.split('-');
+        var akhir = akhirIso.split('-');
+        var mulai = Date.UTC(+awal[0], +awal[1] - 1, +awal[2]);
+        var selesai = Date.UTC(+akhir[0], +akhir[1] - 1, +akhir[2]);
+        return Math.max(0, Math.round((selesai - mulai) / 86400000));
+      }
+
+      function bukaPerformaKontenModal(konten) {
+        kontenPerformaAktif = konten;
+
+        performaKontenNama.textContent = String(konten.nama || konten.id || '').trim();
+        var lead = typeof konten.lead === 'number' ? konten.lead : angkaKonten(konten.lead);
+        var paid = typeof konten.paid === 'number' ? konten.paid : angkaKonten(konten.paid);
+        var biaya = typeof konten.biaya === 'number' ? konten.biaya : angkaKonten(konten.biaya);
+        totalKontenInfo.textContent = 'Tercatat: ' + lead + ' lead \u00B7 ' + paid + ' paid' +
+          ' \u00B7 ' + (biaya > 0 ? 'biaya ' + formatRupiah(biaya) : 'biaya belum diisi') +
+          (lead > 0 && biaya > 0 ? ' \u00B7 CPA lead ' + formatRupiah(biaya / lead) : '') +
+          (paid > 0 && biaya > 0 ? ' \u00B7 CPA paid ' + formatRupiah(biaya / paid) : '');
+
+        formPerformaKonten.reset();
+
+        // Tanggal catatan default hari ini; minimum = tanggal konten dibuat.
+        var dibuat = String((konten.mulai && konten.mulai.teks) || '').slice(0, 10);
+        var isoHariIni = tanggalHariIniIso();
+        tanggalHarian.min = tanggalIsoDariTeks(dibuat);
+        tanggalHarian.max = isoHariIni;
+        tanggalHarian.value = isoHariIni;
+        isiNilaiHarian();
+
+        performaKontenError.hidden = true;
+        performaKontenError.textContent = '';
+        submitPerformaKonten.disabled = false;
+        submitPerformaKonten.textContent = 'Simpan';
+
+        bukaSegera(overlayPerformaKonten);
+        leadHarian.focus();
+      }
+
+      function tutupPerformaKontenModal() {
+        if (overlayPerformaKonten.hidden) return;
+        kontenPerformaAktif = null;
+        tutupBeranimasi(overlayPerformaKonten, 'is-tutup', 170);
+      }
+
+      function gagalPerformaKonten(pesan) {
+        submitPerformaKonten.disabled = false;
+        submitPerformaKonten.textContent = 'Simpan';
+        performaKontenError.textContent = pesan;
+        performaKontenError.hidden = false;
+      }
+
+      // Kosong = 0; selain bilangan bulat >= 0 ditolak (null)
+      function angkaInputHarian(nilai) {
+        var teks = String(nilai == null ? '' : nilai).trim();
+        if (teks === '') return 0;
+        return /^\d+$/.test(teks) ? parseInt(teks, 10) : null;
       }
 
       // Ringkasan per petugas (kolom J), urut total konten selesai terbesar.
@@ -3773,52 +5272,46 @@
 
       function renderPerforma() {
         var data = ringkasanPerforma();
+        var konten = semuaKonten();
+        var selesai = konten.filter(function (k) { return k.status === 'sudah'; });
         var totalKonten = data.reduce(function (jumlah, d) { return jumlah + d.total; }, 0);
-        var totalPermintaan = data.reduce(function (jumlah, d) { return jumlah + d.items.length; }, 0);
+
+        // Permintaan unik yang punya minimal satu konten di sheet dataKonten
+        var petaPermintaan = {};
+        konten.forEach(function (k) { petaPermintaan[k.requestId] = true; });
+        var totalPermintaan = Object.keys(petaPermintaan).length;
 
         performaIsi.innerHTML = '';
 
-        if (!data.length) {
+        if (!data.length && !konten.length) {
           performaCount.textContent = 'Belum ada permintaan berstatus Sudah';
           performaIsi.appendChild(
             el('div', 'state', 'Belum ada produk yang selesai dikerjakan, jadi belum ada porsi yang bisa dibandingkan.')
           );
+          performaDetail.innerHTML = '';
+          performaKonten.innerHTML = '';
+          performaKlasifikasi.innerHTML = '';
+          performaTabArea.hidden = true;
           return;
         }
 
-        performaCount.textContent =
-          totalKonten + ' konten selesai dari ' + totalPermintaan + ' permintaan';
+        performaTabArea.hidden = false;
 
-        // Bar chart: tinggi batang sebanding dengan total konten tiap petugas
-        var chart = el('div', 'perf-chart');
-        var puncak = data[0].total || 1;
+        performaCount.textContent = selesai.length
+          ? selesai.length + ' konten selesai dari ' + totalPermintaan + ' permintaan'
+          : 'Belum ada konten selesai dari ' + totalPermintaan + ' permintaan';
 
-        data.forEach(function (d, i) {
-          var kolom = el('div', 'perf-col');
-          kolom.style.setProperty('--tunda', i * 40 + 'ms');
-          kolom.appendChild(el('span', 'perf-value', String(d.total)));
+        // Grafik mengikuti tab aktif: pie per petugas / top 5 konten
+        renderGrafikPerforma(konten);
 
-          var jalur = el('div', 'perf-track');
-          var batang = el('div', 'perf-bar' + petugasKelas(d.nama));
-          batang.style.height = Math.max(2, Math.round((d.total / puncak) * 100)) + '%';
-          batang.title = d.nama + ': ' + d.total + ' konten (' + persen(d.total, totalKonten) + ')';
-          jalur.appendChild(batang);
-          kolom.appendChild(jalur);
-
-          kolom.appendChild(el('span', 'perf-name', d.nama));
-          chart.appendChild(kolom);
-        });
-
-        performaIsi.appendChild(chart);
-        performaIsi.appendChild(
-          el('p', 'perf-legend', 'Porsi dari ' + totalKonten + ' konten yang sudah selesai')
-        );
-
-        // Divider, lalu rincian per petugas
-        performaIsi.appendChild(el('hr', 'perf-divider'));
-
-        var rincian = el('div', 'perf-detail');
-        rincian.appendChild(el('h2', 'section-title', 'Rincian'));
+        // Divider dan tab ada di markup; rincian petugas mengisi panel tab-nya
+        performaDetail.innerHTML = '';
+        if (!data.length) {
+          performaDetail.appendChild(
+            el('p', 'state', 'Belum ada konten selesai yang tercatat atas nama petugas.')
+          );
+        }
+        var rincian = performaDetail;
 
         data.forEach(function (d, i) {
           var baris = el('div', 'perf-row');
@@ -3874,8 +5367,75 @@
           rincian.appendChild(baris);
         });
 
-        performaIsi.appendChild(rincian);
+        renderKontenPerforma();
+        renderKlasifikasiPerforma();
       }
+
+      // ===== Tab Petugas / Konten / Klasifikasi =====
+
+      var TAB_PERFORMA = ['petugas', 'konten'];
+      var tabPerformaAktif = 'petugas';
+      var timerTabPerforma = null;
+
+      function panelTabPerforma(tab) {
+        return tab === 'konten' ? panelKonten : panelPetugas;
+      }
+
+      function tombolTabPerforma(tab) {
+        return tab === 'konten' ? tabKonten : tabPetugas;
+      }
+
+      function syncTabPerforma() {
+        TAB_PERFORMA.forEach(function (tab) {
+          var aktif = tab === tabPerformaAktif;
+          var tombol = tombolTabPerforma(tab);
+          tombol.classList.toggle('is-aktif', aktif);
+          tombol.setAttribute('aria-selected', aktif ? 'true' : 'false');
+        });
+      }
+
+      // Geser panel: maju (Petugas -> Konten) panel baru masuk dari kanan,
+      // mundur masuk dari kiri. Panel lama diposisikan absolut supaya bisa
+      // bergeser keluar bersamaan. Kelas geser dilepas setelah animasi agar
+      // `overflow: hidden` tidak memotong popup tracker.
+      function pindahTabPerforma(tab) {
+        if (tab === tabPerformaAktif) return;
+
+        var keluar = panelTabPerforma(tabPerformaAktif);
+        var masuk = panelTabPerforma(tab);
+        var maju = TAB_PERFORMA.indexOf(tab) > TAB_PERFORMA.indexOf(tabPerformaAktif);
+        var wadah = masuk.parentNode;
+
+        tabPerformaAktif = tab;
+        syncTabPerforma();
+
+        // Grafik di atas tab ikut berganti sesuai tab yang dipilih
+        renderGrafikPerforma(semuaKonten());
+
+        window.clearTimeout(timerTabPerforma);
+
+        [keluar, masuk].forEach(function (panel) {
+          panel.classList.remove('masuk-kiri', 'masuk-kanan', 'keluar-kiri', 'keluar-kanan');
+        });
+
+        masuk.hidden = false;
+        void masuk.offsetWidth; // paksa reflow agar animasi masuk selalu dijalankan
+
+        wadah.classList.add('is-geser');
+        keluar.classList.add(maju ? 'keluar-kiri' : 'keluar-kanan');
+        masuk.classList.add(maju ? 'masuk-kanan' : 'masuk-kiri');
+
+        timerTabPerforma = window.setTimeout(function () {
+          wadah.classList.remove('is-geser');
+          keluar.hidden = true;
+          keluar.classList.remove('keluar-kiri', 'keluar-kanan');
+          masuk.classList.remove('masuk-kiri', 'masuk-kanan');
+        }, 280);
+      }
+
+      tabPetugas.addEventListener('click', function () { pindahTabPerforma('petugas'); });
+      tabKonten.addEventListener('click', function () { pindahTabPerforma('konten'); });
+      syncTabPerforma();
 
       var halamanTimer = null;
 
@@ -3914,6 +5474,10 @@
         } else {
           performaCount.textContent = 'Memuat data\u2026';
           performaIsi.innerHTML = '';
+          performaDetail.innerHTML = '';
+          performaKonten.innerHTML = '';
+          performaKlasifikasi.innerHTML = '';
+          performaTabArea.hidden = true;
           muat('semua');
         }
 
@@ -3938,6 +5502,10 @@
           performaCount.textContent = 'Data tidak tersedia';
           performaIsi.innerHTML = '';
           performaIsi.appendChild(el('div', 'state', pesan));
+          performaDetail.innerHTML = '';
+          performaKonten.innerHTML = '';
+          performaKlasifikasi.innerHTML = '';
+          performaTabArea.hidden = true;
         }
       }
 
@@ -3951,6 +5519,10 @@
             performaCount.textContent = 'Data tidak tersedia';
             performaIsi.innerHTML = '';
             performaIsi.appendChild(el('div', 'state', (data && data.message) || 'Gagal memuat data.'));
+            performaDetail.innerHTML = '';
+            performaKonten.innerHTML = '';
+            performaKlasifikasi.innerHTML = '';
+            performaTabArea.hidden = true;
             return;
           }
 
@@ -5067,6 +6639,79 @@
         if (event.target === overlayLokasi) tutupLokasiModal();
       });
 
+      document.getElementById('closePerformaKonten').addEventListener('click', tutupPerformaKontenModal);
+      document.getElementById('cancelPerformaKonten').addEventListener('click', tutupPerformaKontenModal);
+      tanggalHarian.addEventListener('change', isiNilaiHarian);
+
+      overlayPerformaKonten.addEventListener('click', function (event) {
+        if (event.target === overlayPerformaKonten) tutupPerformaKontenModal();
+      });
+
+      // Simpan tambahan hari itu. Angka baru dijumlahkan dengan catatan
+      // tanggal yang sama (bila ada), bukan menimpanya.
+      formPerformaKonten.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!kontenPerformaAktif) return;
+
+        var tanggal = tanggalHarian.value;
+        if (!tanggal) {
+          gagalPerformaKonten('Tanggal catatan wajib diisi.');
+          tanggalHarian.focus();
+          return;
+        }
+
+        if (tanggalHarian.min && tanggal < tanggalHarian.min) {
+          gagalPerformaKonten('Tanggal catatan minimal tanggal konten dibuat (tidak boleh H-1).');
+          tanggalHarian.focus();
+          return;
+        }
+
+        if (tanggalHarian.max && tanggal > tanggalHarian.max) {
+          gagalPerformaKonten('Tanggal catatan tidak boleh melewati hari ini.');
+          tanggalHarian.focus();
+          return;
+        }
+
+        var lead = angkaInputHarian(leadHarian.value);
+        var paid = angkaInputHarian(paidHarian.value);
+        var biaya = angkaInputHarian(biayaHarian.value);
+        if (lead === null || paid === null || biaya === null) {
+          gagalPerformaKonten('Lead, paid, dan biaya iklan harus bilangan bulat 0 atau lebih.');
+          return;
+        }
+
+        // Angka yang diisi selalu tambahan, jadi pengecekan paid <= lead
+        // memakai total lama ditambah angka baru.
+        var leadLama = angkaKonten(kontenPerformaAktif.lead);
+        var paidLama = angkaKonten(kontenPerformaAktif.paid);
+        if (leadLama < 0) leadLama = 0;
+        if (paidLama < 0) paidLama = 0;
+
+        if (paidLama + paid > leadLama + lead) {
+          gagalPerformaKonten('Paid tidak boleh melebihi lead (total ' +
+            (paidLama + paid) + ' paid dari ' + (leadLama + lead) + ' lead).');
+          return;
+        }
+
+        submitPerformaKonten.disabled = true;
+        submitPerformaKonten.textContent = 'Menyimpan\u2026';
+        performaKontenError.hidden = true;
+
+        google.script.run
+          .withSuccessHandler(function (result) {
+            if (!result || !result.ok) {
+              gagalPerformaKonten((result && result.message) || 'Gagal menyimpan performa konten.');
+              return;
+            }
+            tutupPerformaKontenModal();
+            muat('semua');
+          })
+          .withFailureHandler(function (error) {
+            gagalPerformaKonten((error && error.message) || 'Gagal menyimpan performa konten.');
+          })
+          .catatHarianKonten(kontenPerformaAktif.id, tanggal, lead, paid, biaya);
+      });
+
       // Simpan lokasi ke kolom G sekaligus memindahkan status Proses -> Sudah
       formLokasi.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -5159,6 +6804,10 @@
           }
           if (!overlayUrgent.hidden) {
             lewatiPeringatanUrgent();
+            return;
+          }
+          if (!overlayPerformaKonten.hidden) {
+            tutupPerformaKontenModal();
             return;
           }
           if (!overlayLokasi.hidden) {

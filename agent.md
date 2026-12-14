@@ -22,6 +22,36 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   Proses/Sudah serta memiliki waktu Proses. Transisi baru ke Proses membuat satu baris per konten.
   Progres parsial dicatat per baris konten; penyelesaian semua konten memerlukan lokasi HDD dan
   mengalihkan status master menjadi Sudah. Aktivitas rampung per konten dirender dari sheet ini.
+- `dataKonten` hanya 8 kolom (`HEADER_KONTEN`): identitas dan status konten. Performa harian
+  ada di sheet `dataHarian` (`HEADER_HARIAN`): `tanggal, content_id, request_id, lead, paid,
+  biaya, dicatat_at`; satu baris = satu konten pada satu tanggal, angkanya **tambahan hari
+  itu**. `bacaKontenPerPermintaan()` mengirim
+  `{ id, nama, status, petugas, mulai, selesai, lead, paid, biaya, tayang, terakhir, harian,
+  lokasi }` per baris; `lead/paid/biaya` = jumlah seluruh baris harian, `tayang` = tanggal
+  catatan paling awal, `terakhir` = tanggal catatan paling akhir, dan `harian` = rincian
+  `{ tanggal, lead, paid, biaya }` per tanggal. Sheet
+  harian hanya dibaca saat `getPermintaan("semua")`; daftar aktif/selesai tidak membacanya.
+  `catatHarianKonten(contentId, tanggal, lead, paid, biaya)` **menambahkan** angka ke baris
+  (`content_id`, `tanggal`) yang sudah ada di `dataHarian`, atau membuat baris baru bila
+  tanggal itu belum tercatat. Baris harian tidak pernah ditimpa/dihapus, jadi total konten
+  adalah akumulasi perjalanan.
+  CPA tidak disimpan; klien menghitung **CPA lead** = `biaya / lead` (acuan klasifikasi) dan
+  CPA paid = `biaya / paid` (informasi tambahan). Batasan di klien **dan** server:
+  bilangan bulat ≥ 0, total paid kumulatif ≤ total lead, tanggal catatan ≥ `processing_at`
+  konten dan ≤ hari ini. Lama catatan = `terakhir` − `tayang` (tanggal catatan paling awal
+  sampai paling akhir, bukan sampai hari ini), dihitung klien (`rentangCatatan`) dan tidak
+  disimpan. Klasifikasi sepenuhnya di klien dan dihitung per **produk**
+  (`produkKlasifikasi`): lead/paid/biaya dijumlahkan dari seluruh baris konten produk itu,
+  lama catatan = rentang terlebar dari konten-kontennya (catatan paling awal sampai paling
+  akhir). CPA yang dinilai adalah CPA lead (biaya per lead), bukan CPA paid. Penilaian ketat
+  — Winning banget =
+  CPA <50rb + leads >400 + >1 bulan; Agak winning = CPA 50-55rb + leads 200-400 + 1 bulan;
+  Under winning = CPA 55-59rb + leads 150-200 + 2 minggu. Bila 2 dari 3 acuan terpenuhi dan
+  yang gagal CPA/leads, produk dicek **sekali** ke tingkat di bawahnya; gagal di situ =
+  **Anggeran** (tidak turun dua tingkat). Bila yang gagal hanya rentang catatan, arahnya yang
+  menentukan: lebih cepat dari batas tingkat itu (`BATAS_WAKTU_TINGKAT`) naik satu tingkat
+  (maks Winning banget), lebih lambat = **Anggeran**. Aturan arah ini hanya untuk dimensi
+  waktu. Data belum lengkap = **Belum dinilai**.
 - Referensi hanya dirender sebagai tautan bila diawali `http://` atau `https://`.
 - Status konten: `Belum`, `Proses`, `Sudah` (`rapikanStatus` menyamakan kapitalisasi).
 - Kolom N `isUrgent` hanya berisi boolean (`bacaBoolean` menerima `true`/`TRUE`/`ya`/`1`/`v`).
@@ -82,6 +112,17 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   Rata-rata waktu pengerjaan = rata-rata selisih L (`processingAt`) ke M (`successAt`)
   item Sudah; line tracker memakai qty semua status, dan rincian produk hanya di popup
   hover tracker (dipisah Sudah dan Belum/Proses), bukan daftar gamblang.
+  Di bawah `hr.perf-divider` ada tab `#tabPetugas` dan `#tabKonten`; tab kedua menyatukan
+  daftar konten expandable (`renderKontenPerforma()` ke `#performaKonten`) dan klasifikasi
+  produk (`renderKlasifikasiPerforma()` ke `#performaKlasifikasi`) sebagai dua bagian berurutan
+  di dalam `#panelKonten`. Grafik di `#performaIsi` berganti antara pie `.perf-pie` per petugas
+  dan top 5 `.perf-top` per konten. Rincian petugas dirender ke `#performaDetail`.
+  Perpindahan tab memakai `pindahTabPerforma()` (kelas `masuk-*`/`keluar-*`,
+  `.perf-panels.is-geser` 280ms, arah dari urutan `TAB_PERFORMA`) dan memanggil
+  `renderGrafikPerforma(semuaKonten())`. Kelompok produk memakai `item.berulang` dari server (jangan
+  menghitung ulang di klien) dan status buka grup disimpan di `grupKontenBuka`.
+  Jangan memberi `overflow: hidden` permanen pada `.perf-panels` — popup `.perf-tip` akan
+  terpotong.
 - Animasi: pakai keyframes yang sudah ada (`naik-muncul`, `pop-muncul`, `modal-muncul`,
   `halaman-muncul`) dan helper `tutupBeranimasi()`/`bukaSegera()` untuk elemen ber-`hidden`.
   Jangan menyetel `hidden = true` langsung pada elemen yang dianimasikan.

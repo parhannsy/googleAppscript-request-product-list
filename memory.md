@@ -1,4 +1,4 @@
-# Memori Proyek
+﻿# Memori Proyek
 
 ## Apa ini
 Google Apps Script (dikelola dengan `clasp`) yang terhubung ke satu Google Spreadsheet.
@@ -6,13 +6,13 @@ Fungsinya: menampilkan daftar permintaan produk dari sheet ke halaman web sederh
 plus validasi deadline di sheet.
 
 ## Struktur file
-- `Kode.js` — seluruh logika server (konfigurasi kolom, `doGet`, `getPermintaan`, `onEdit`, `aktifkanDatePicker`).
-- `Index.html` — halaman web app (HTML + CSS + JS inline, tanpa dependensi eksternal).
-- `appsscript.json` — manifest, timezone `Asia/Jakarta`, runtime V8.
-- `.clasp.json` — `scriptId` project Apps Script, `rootDir` kosong.
+- `Kode.js` â€” seluruh logika server (konfigurasi kolom, `doGet`, `getPermintaan`, `onEdit`, `aktifkanDatePicker`).
+- `Index.html` â€” halaman web app (HTML + CSS + JS inline, tanpa dependensi eksternal).
+- `appsscript.json` â€” manifest, timezone `Asia/Jakarta`, runtime V8.
+- `.clasp.json` â€” `scriptId` project Apps Script, `rootDir` kosong.
 
 ## Skema sheet `dataMaster`
-Data mulai baris 2. Baris 1 = judul kolom. 1 baris A–H = 1 data utuh.
+Data mulai baris 2. Baris 1 = judul kolom. 1 baris Aâ€“O = 1 data utuh.
 
 | Kolom | Isi | Catatan |
 |-------|-----|---------|
@@ -33,7 +33,17 @@ Data mulai baris 2. Baris 1 = judul kolom. 1 baris A–H = 1 data utuh.
 | O | `request_id` | UUID tetap tiap permintaan; diindeks lewat `siapkanIndeksDanSheetKonten()` untuk data lama |
 
 Sheet `dataKonten` menampung satu baris per konten: `content_id`, `request_id`, `nama_konten`,
-`status`, `petugas`, `processing_at`, `success_at`, dan `lokasi`. Baris konten dibuat saat
+`status`, `petugas`, `processing_at`, `success_at`, dan `lokasi` (8 kolom). Lead/paid/biaya
+tidak lagi disimpan di sini. Performa harian ada di sheet `dataHarian`: satu baris = satu
+konten pada satu tanggal, berisi `tanggal`, `content_id`, `request_id`, `lead`, `paid`,
+`biaya`, dan `dicatat_at`. Angka pada baris harian adalah **tambahan hari itu**.
+`catatHarianKonten(contentId, tanggal, lead, paid, biaya)` menambahkan angka ke baris
+(`content_id`, `tanggal`) yang sudah ada, atau membuat baris baru bila tanggal itu belum
+tercatat; riwayat harian tidak pernah ditimpa. CPA tidak disimpan; klien menghitung **CPA
+lead** = `biaya / lead` dan CPA paid = `biaya / paid`. Lama catatan = tanggal catatan paling awal (`tayang`) sampai
+paling akhir (`terakhir`), dihitung klien (`rentangCatatan`) dan tidak disimpan. Batasan: bilangan bulat â‰¥ 0, total paid kumulatif â‰¤
+total lead, tanggal catatan â‰¥ `processing_at` konten dan â‰¤ hari ini.
+Baris konten dibuat saat
 permintaan masuk status **Proses**. Fungsi `siapkanIndeksDanSheetKonten()` mengisi ID pada
 permintaan lama dan membuat data konten untuk permintaan lama berstatus Proses/Sudah yang
 memiliki waktu `processing_at`. Dari modal daftar konten, petugas dapat mencatat progres
@@ -48,9 +58,9 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
 ## Perilaku saat ini
 - Pada sidebar rincian, chip **Jumlah** dapat diklik untuk membuka modal daftar nama konten.
   Nama dibentuk dari tanggal `processingAt` (kolom L) dalam format `ddMMyy`, singkatan petugas
-  maksimal 4 karakter (`Farhan` → `frhn`, `Arga` → `arga`), nama produk, dan urutan `C1` sampai
+  maksimal 4 karakter (`Farhan` â†’ `frhn`, `Arga` â†’ `arga`), nama produk, dan urutan `C1` sampai
   jumlah konten. Bila petugas belum ditetapkan, waktu Proses
-  belum ada, atau jumlah tidak terbaca, modal menampilkan “Belum ada satupun konten direncanakan untuk dibuat”.
+  belum ada, atau jumlah tidak terbaca, modal menampilkan â€œBelum ada satupun konten direncanakan untuk dibuatâ€.
 - `getPermintaan(mode)` mengembalikan `{ ok, items: [...], produk: [nama unik] }`.
   `mode` = `"aktif"` (default, status bukan `Sudah`), `"selesai"` (hanya `Sudah`), atau
   `"semua"` (seluruh status, khusus halaman performa). Penyaringan dilakukan setelah
@@ -70,11 +80,11 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
 - Urutan item: item urgent selalu di atas (termasuk yang tanpa tanggal); setelah itu
   yang punya tanggal di atas, `daysLeft` paling sedikit lebih dulu;
   jika sisa waktu sama (atau keduanya tanpa tanggal), `jumlah` terbanyak lebih dulu.
-  Angka jumlah diambil lewat `angkaDariTeks()` (mis. `3 video` → 3, `1.000` → 1000).
+  Angka jumlah diambil lewat `angkaDariTeks()` (mis. `3 video` â†’ 3, `1.000` â†’ 1000).
 - `tenggat` diformat `dd/MM/yyyy` dari sisi server.
 - `onEdit` menolak (menghapus + toast) tanggal tenggat sebelum H+2 pada kolom B mulai baris 2.
 - `tambahPermintaan(data)` menulis 1 baris baru tepat di bawah data terakhir
-  (`max(getLastRow()+1, BARIS_AWAL_DATA)`), mengisi A–H dari form, I = `new Date()`,
+  (`max(getLastRow()+1, BARIS_AWAL_DATA)`), mengisi Aâ€“H dari form, I = `new Date()`,
   J (`handle_by`) dibiarkan kosong (diisi belakangan lewat aksi cepat), dan N = `isUrgent`.
   Tenggat dari form diterima sebagai teks `dd/mm/yy` atau `dd/mm/yyyy` (`keTanggal`),
   lalu ditulis sebagai tanggal asli dengan format `dd/MM/yyyy`. Bila `urgent` true,
@@ -88,21 +98,21 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   tersimpan di hidden input `#namaLama`. Tombol **Produk yang sudah ada** nonaktif bila
   belum ada produk tercatat). Perpindahan tahap memakai flip: isi form (`balik-masuk` /
   `balik-kembali`) **dan** kartu modalnya berputar (`.modal.kartu-masuk` /
-  `.modal.kartu-kembali`, `@keyframes kartu-balik-*`). Form punya tombol `← Kembali` ke
+  `.modal.kartu-kembali`, `@keyframes kartu-balik-*`). Form punya tombol `â† Kembali` ke
   tahap pilihan.
-  Urutan field: nama produk → konsep khusus → satu baris (tenggat + ceklis **Urgent** di
-  tengah + kuantitas konten) → URL referensi → advertiser pemohon. Ceklis urgent berada
+  Urutan field: nama produk â†’ konsep khusus â†’ satu baris (tenggat + ceklis **Urgent** di
+  tengah + kuantitas konten) â†’ URL referensi â†’ advertiser pemohon. Ceklis urgent berada
   di kolom tengah `.field-row-tiga` (`grid-template-columns: 1fr auto 1fr`, ditumpuk di
-  layar ≤520px).
+  layar â‰¤520px).
   Tenggat memakai date picker (`<input type="date">`, nilai ISO `yyyy-MM-dd` yang
   sudah dikenali `keTanggal`); kuantitas `<input type="number" min=1 max=6>` dan
   divalidasi juga di server. Status (F) dan lokasi (G) **tidak** ada di form karena
-  diisi manual oleh pekerja lain — server menulis `Belum` dan sel G kosong.
-  Advertiser pemohon berupa select `rendi/yanca/rama/ari/kiki` + opsi `Lainnya…`
+  diisi manual oleh pekerja lain â€” server menulis `Belum` dan sel G kosong.
+  Advertiser pemohon berupa select `rendi/yanca/rama/ari/kiki` + opsi `Lainnyaâ€¦`
   yang memunculkan input teks bebas.
 - Batas H+2 juga berlaku di form: saat modal dibuka, atribut `min` date picker diisi
   `tanggalMinimumLokal()` (hari ini + 2), dan `tambahPermintaan` menolak tenggat sebelum
-  `tenggatMinimum()` (H+2 menurut zona waktu spreadsheet) — karena penulisan oleh script
+  `tenggatMinimum()` (H+2 menurut zona waktu spreadsheet) â€” karena penulisan oleh script
   tidak memicu `onEdit`. Bila ceklis urgent dicentang, date picker dikosongkan +
   dinonaktifkan dan tenggat tidak diwajibkan (klien maupun server).
 - Form **Produk baru** punya gerbang duplikat sebelum data dikirim. `cariPermintaanKembar()`
@@ -110,7 +120,7 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   link referensinya sama (`kunciReferensi`: tanpa protokol/www, query/hash, garis miring
   akhir). Kemiripan nama dihitung `kemiripanNama()` (0..1) setelah `kunciNama()` menormalkan
   huruf kecil + tanda baca jadi spasi: skor 1 bila persis, 0,95 bila semua kata nama pendek
-  ada di nama panjang, selain itu `diceBigram()`. Gerbang aktif bila skor ≥ `AMBANG_MIRIP`
+  ada di nama panjang, selain itu `diceBigram()`. Gerbang aktif bila skor â‰¥ `AMBANG_MIRIP`
   (0,66). Bila ada beberapa kandidat, skor tertinggi menang dan baris paling awal jadi
   penentu seri.
   Pemberitahuan `#overlayDuplikat` (`.duplikat-overlay`, `z-index: 80`, di atas form permintaan
@@ -118,8 +128,8 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   tidak bisa diklik, plus tautan referensi) dengan dua pilihan: **Batalkan permintaan** (form
   ikut ditutup, Escape juga) dan **Produk ini berbeda**. Pilihan kedua membuka tahap input link
   referensi (`#formDuplikat`) sambil kartu tetap terlihat; link wajib diawali `http(s)`.
-  Bila link itu sama dengan link item lama, tahap hasil menampilkan “Produk terdeteksi sudah
-  pernah diajukan oleh {pemohon} dengan nama produk {nama}” dan permintaan dibatalkan. Bila
+  Bila link itu sama dengan link item lama, tahap hasil menampilkan â€œProduk terdeteksi sudah
+  pernah diajukan oleh {pemohon} dengan nama produk {nama}â€ dan permintaan dibatalkan. Bila
   link berbeda, link itu ditulis ke form lalu `kirimPermintaan(data)` mengirim tanpa cek ulang.
   Mode **Produk yang sudah ada** sengaja tidak melewati gerbang ini karena memang untuk konten
   lanjutan. Pengecekan hanya di klien atas `dataDuplikat()` (= daftar yang termuat + arsip
@@ -128,7 +138,7 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
 - Permintaan berulang: `getPermintaan()` mengelompokkan item per nama produk
   (`nama.toLowerCase()`) dan membandingkan `created_at` (kolom I). Item dengan
   `created_at` paling awal = permintaan pertama; item yang lebih baru diberi
-  `berulang = true` dan badge kecil **R** di pojok area datanya — baris daftar
+  `berulang = true` dan badge kecil **R** di pojok area datanya â€” baris daftar
   (`.badge.ulang` sesudah badge Dahulukan), kartu grid (`.card-ulang` di pojok kanan
   atas, kartu dapat kelas `is-ulang`), dan sidebar (`#drawerUlang` di samping judul).
   Bila `created_at` tidak terbaca sebagai tanggal, item dianggap bukan berulang; bila
@@ -136,7 +146,7 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
 - Riwayat produk bernama sama ikut dikirim untuk pelacakan aktivitas:
   `pernahDibuat` = `created_at` permintaan paling awal (diisi pada item berulang) dan
   `kembaliDiminta` = `created_at` permintaan berikutnya yang lebih baru (diisi pada item
-  yang lebih lama). Bentuknya sama dengan waktu K–M: `{ teks, ms }` atau `null`.
+  yang lebih lama). Bentuknya sama dengan waktu Kâ€“M: `{ teks, ms }` atau `null`.
   Keduanya dihitung di server dari nilai asli kolom I (`keWaktuDariMs`).
 - Badge **Dahulukan** (hitam penuh) tampil untuk item urgent di semua mode: baris daftar
   (`.badge.urgent` di samping nama), kartu grid (`.pill.urgent` menggantikan pill tenggat),
@@ -155,7 +165,7 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   **Lewati** menutup peringatan lalu melanjutkan penugasan produk yang tadi dipilih;
   **Lihat** mengosongkan pencarian + filter, menggambar ulang daftar, menggulir ke produk
   urgent (`[data-baris]`) dan memberinya kelas `is-kedip` (animasi `kedip-baris` /
-  `kedip-kartu`, 5 × 0,6 s = ±3 detik, lalu kelas dilepas). Escape = Lewati.
+  `kedip-kartu`, 5 Ã— 0,6 s = Â±3 detik, lalu kelas dilepas). Escape = Lewati.
 - Daftar utama hanya memuat permintaan aktif: `load()` memanggil `getPermintaan(modeDaftar)`
   dengan mode `aktif` (Belum/Proses); hasil per mode disimpan di `cacheDaftar`.
   Tombol ikon checklist `#openSelesai` (di sebelah tombol Performa) memuat mode `selesai`
@@ -164,41 +174,43 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   hanya menggambar ulang dari `semuaItem` yang sedang dimuat.
 - Daftar (aktif maupun selesai) diberi pagination: maksimal `perHalaman` (default 20)
   baris per halaman. Kontrol `.pager` (fungsi `buatPager()`) berisi info halaman, tombol
-  ←/→, dan `select.pager-ukuran` dengan pilihan **20 / 50 / 100** per halaman di sebelah
+  â†/â†’, dan `select.pager-ukuran` dengan pilihan **20 / 50 / 100** per halaman di sebelah
   navigasi. Pemotongan dilakukan setelah `cocokFilter()` + `urutkanItem()`, jadi hasil
   filter/pencarian ikut berhalaman. `halamanAktif` direset ke 1 saat pencarian, filter,
   mode aktif/selesai, atau ukuran halaman berubah. Memilih ukuran lain memunculkan
-  `window.confirm` “Semakin banyak data yang ditampilkan maka sistem berpotensi akan
-  semakin lambat, apakah kamu yakin?”; bila dibatalkan nilai select dikembalikan.
+  `window.confirm` â€œSemakin banyak data yang ditampilkan maka sistem berpotensi akan
+  semakin lambat, apakah kamu yakin?â€; bila dibatalkan nilai select dikembalikan.
 - Di bawah baris jumlah (`#count`) dan sebelum garis atas daftar ada toolbar `.tools`:
-  input pencarian `#cari` (placeholder "Cari di semua data…") + tombol `#tombolFilter`.
+  input pencarian `#cari` (placeholder "Cari di semua dataâ€¦") + tombol `#tombolFilter`.
   Pencarian bebas mencocokkan semua teks satu baris (`teksCari(item)`): nama, konsep,
-  referensi, jumlah, status, lokasi, pemohon, petugas, tenggat, dan teks waktu K–M.
+  referensi, jumlah, status, lokasi, pemohon, petugas, tenggat, dan teks waktu Kâ€“M.
   Tombol filter membuka popover `.filter-pop` berisi empat kelompok chip
   (`data-grup` + `data-nilai`): **Urutan waktu** (`Default` / `Terdekat (asc)` /
   `Terjauh (desc)`, berdasarkan `daysLeft`), **Ditangani oleh** (`Semua`/`Farhan`/`Arga`/
-  `Belum ada` — nilai `none`, khusus baris yang kolom J-nya kosong), **Pemohon**
-  (`Semua`/`Rendi`/`Yanca`/`Rama`/`Ari`/`Kiki`/`Lainnya` — `__lain__` = pemohon di luar
+  `Belum ada` â€” nilai `none`, khusus baris yang kolom J-nya kosong), **Pemohon**
+  (`Semua`/`Rendi`/`Yanca`/`Rama`/`Ari`/`Kiki`/`Lainnya` â€” `__lain__` = pemohon di luar
   `PEMOHON`/`PEMINTA_TETAP`, sedangkan pemohon kosong tidak termasuk), dan **Status**
   (`Semua`/`Belum`/`Proses`/`Sudah`). Chip status `Sudah` otomatis membuka daftar selesai;
   `Belum`/`Proses` kembali ke daftar aktif. Filter dijalankan di klien atas `semuaItem`
   lalu `gambarDaftar()` menggambar ulang tanpa request baru; jumlah tampil sebagai
   `x dari y permintaan` (`permintaan selesai` di daftar selesai). Tombol filter menghitung
-  filter aktif (`Filter · n`, kelas `.is-aktif`). **Reset** mengosongkan pencarian + empat
+  filter aktif (`Filter Â· n`, kelas `.is-aktif`). **Reset** mengosongkan pencarian + empat
   filter. Popover tertutup saat klik di luar `.filter-wrap`, Escape, atau klik tombol
   filter lagi.
 - Di `.top-actions`, di kiri `.view-switch`, ada tombol ikon **Performa** (`#openPerforma`,
   ikon bar chart). Klik memanggil `bukaPerforma()`: `header#headerDaftar` dan `#app`
-  disembunyikan, `section#performa` ditampilkan (judul **Performa** + tombol `← Kembali`
+  disembunyikan, `section#performa` ditampilkan (judul **Performa** + tombol `â† Kembali`
   `#tutupPerforma`); Escape juga kembali ke daftar. Bila cache `getPermintaan("semua")`
-  belum ada, `bukaPerforma()` memuatnya dulu (count "Memuat data…"). Halaman ini dihitung
+  belum ada, `bukaPerforma()` memuatnya dulu (count "Memuat dataâ€¦"). Halaman ini dihitung
   di klien dari `dataPerforma()` (= cache `semua`), tanpa fungsi server baru:
   `ringkasanPerforma()` hanya memakai item berstatus
   `Sudah` yang kolom J-nya terisi, menjumlahkan qty (`angkaKonten`, aturannya sama dengan
-  `angkaDariTeks` di server) per petugas, urut total terbesar. Isi: bar chart `.perf-chart`
-  (batang vertikal 150px, warna mengikuti badge petugas, tinggi relatif terhadap petugas
-  terbesar, nilai total di atas), keterangan porsi total konten, lalu `hr.perf-divider` dan
-  rincian `.perf-row` per petugas: kepala (nama · total konten · jumlah permintaan · porsi %),
+  `angkaDariTeks` di server) per petugas, urut total terbesar; dipakai untuk panel Petugas.
+  Grafik di `#performaIsi` mengikuti tab aktif: pie chart `.perf-pie` (conic-gradient dari
+  `warnaPetugas()`; Farhan `#8a4b2f`, Arga `#2f6b66`, lainnya abu `#7a7a7a`) berisi jumlah
+  baris konten berstatus Sudah per petugas, lubang tengah menampilkan total, legenda
+  `.perf-pie-legenda` berisi jumlah + porsi. Lalu `hr.perf-divider` dan
+  rincian `.perf-row` per petugas: kepala (nama Â· total konten Â· jumlah permintaan Â· porsi %),
   baris `Rata - rata waktu pengerjaan :` (rata-rata durasi `processingAt.ms` L ke
   `successAt.ms` M atas item Sudah petugas itu, diformat `durasiTeks()`), lalu line tracker
   `.perf-line` (isi = qty Sudah, lintasan = qty seluruh status item ber-J petugas itu).
@@ -209,33 +221,83 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   diberi `.is-tip` (`position: relative; z-index: 3`), dan animasi masuk baris memakai
   fill-mode `backwards` agar tidak menyisakan stacking context yang mengurung popup.
   `render()` menyegarkan halaman ini selama terbuka.
+- Tepat di bawah `hr.perf-divider` ada tab `#tabPetugas` dan `#tabKonten` (`.perf-tabs`,
+  `role="tablist"`, `aria-selected`) di dalam `#performaTabArea`. `.perf-panels` berisi
+  `#panelPetugas` (`#performaDetail`, diisi `renderPerforma()`) dan `#panelKonten`; tab Konten
+  & klasifikasi menampilkan dua bagian berurutan: rincian konten (`#performaKonten`, diisi
+  `renderKontenPerforma()`) lalu klasifikasi produk (`#performaKlasifikasi`, diisi
+  `renderKlasifikasiPerforma()`). Divider, tab, panel, dan judul bagian ada di markup statis.
+  `renderPerforma()` memperbarui chart (`#performaIsi`) dan isi kedua panel, tanpa mengubah
+  tab terpilih. `#performaTabArea` disembunyikan saat data kosong atau gagal dimuat.
+- Perpindahan tab lewat `pindahTabPerforma(tab)`: Petugas â†’ Konten & klasifikasi panel baru
+  masuk dari kanan (`.masuk-kanan`) sambil panel lama bergeser keluar ke kiri (`.keluar-kiri`),
+  mundur sebaliknya. Selama 280ms `.perf-panels.is-geser` memberi `overflow: hidden` dan
+  panel keluar diposisikan absolut (`.keluar-*`), lalu semua kelas dilepas â€” `overflow`
+  permanen akan memotong popup `.perf-tip` milik tracker. Fungsi ini juga memanggil
+  `renderGrafikPerforma(semuaKonten())` agar grafik di atas tab ikut berganti. Header bagian,
+  grup produk, dan baris konten/klasifikasi masuk bertahap; grup konten memakai
+  `tutupBeranimasi()`/`bukaSegera()` saat dibuka dan ditutup.
+- Panel **Konten** menarik seluruh baris `dataKonten` yang ikut terkirim bersama permintaannya
+  (`semuaKonten()` meratakan `item.konten`, termasuk status Belum/Proses/Sudah).
+  `kelompokKonten()` mengelompokkan per nama produk (huruf kecil); permintaan tanpa
+  `berulang` jadi data utama, permintaan berulang masuk area `.konten-ulang` bertanda
+  â€œPermintaan berulangâ€ beserta tanggal tiap permintaan. Tiap grup berupa tombol
+  `.konten-kepala` (caret, `aria-expanded`) yang membuka `.konten-isi`; status buka disimpan
+  di `grupKontenBuka` (kunci nama produk) agar tidak tertutup saat render ulang. Baris konten
+  menampilkan nama, petugas, durasi Prosesâ†’Selesai (`durasiKonten`), lead, dan badge status
+  `.konten-badge`.
+- Saat tab **Konten & klasifikasi** aktif, grafik berubah menjadi top 5 (`renderGrafikKonten()`): konten
+  Sudah dengan `lead` (kolom I `dataKonten`) > 0, urut lead terbanyak lalu durasi tercepat;
+  batang horizontal `.perf-top-bar` dengan label lead dan meta produk/petugas/durasi. Bila
+  belum ada lead terisi, tampil `.perf-kosong` yang meminta kolom I diisi.
+- Di tiap baris konten ada tombol **Catat** (`.konten-catat`) yang membuka
+  `#overlayPerformaKonten`: tanggal catatan (default hari ini, min = `processing_at` konten),
+  lalu nilai lead/paid/biaya **tambahan hari itu** (field selalu mulai dari 0); bila tanggal
+  itu sudah tercatat, `#harianInfo` menampilkan nilai tersimpan dan angka baru akan
+  dijumlahkan ke baris tersebut. Submit memanggil
+  `catatHarianKonten(contentId, tanggal, lead, paid, biaya)`. Sukses menutup modal dan
+  `muat('semua')`. Baris konten menampilkan `x lead Â· y paid Â· catatan n hari` di
+  `.konten-baris-performa`, dengan total dan rentang hari dihitung dari `dataHarian`.
+- Bagian **Klasifikasi** dalam tab gabungan menilai per **produk**, bukan per baris konten: lead, paid, dan
+  biaya dijumlahkan dari seluruh konten produk itu, acuan klasifikasi = CPA lead (total biaya /
+  total lead), dan lama
+  catatan dihitung dari tanggal catatan paling awal sampai paling akhir. Aturannya ketat: **Winning banget** =
+  CPA <50rb + leads >400 + >1 bulan; **Agak winning** = CPA 50-55rb + leads 200-400 +
+  1 bulan; **Under winning** = CPA 55-59rb + leads 150-200 + 2 minggu. Bila 2 dari 3 acuan
+  sebuah tingkat terpenuhi dan yang gagal CPA/leads, produk dicek **sekali** ke tingkat di
+  bawahnya; cocok di situ masuk tingkat itu, gagal = **Anggeran** (tidak mengecek dua tingkat
+  di bawah). Bila yang gagal hanya rentang catatan: lebih cepat dari batas tingkat itu naik
+  satu tingkat (maks Winning banget), lebih lambat = **Anggeran**. Produk tanpa biaya/paid
+  atau tanggal catatan masuk grup **Belum dinilai**
+  beserta alasannya.
+  Grafik tab ini = sebaran jumlah produk per kategori (`.perf-top`).
 - Di kanan `.top` ada `.top-actions`: switch ikon `.view-switch` (dua tombol `#viewList`,
   `#viewGrid` dengan `aria-pressed`) di kiri tombol **+ Buat permintaan**. Default
   `view = 'list'`. Mode list memakai `<ul>` + `renderItem`; mode grid memakai
-  `buatGrid(items)` yang menghasilkan `.grid` berisi kartu `<button class="card">` —
+  `buatGrid(items)` yang menghasilkan `.grid` berisi kartu `<button class="card">` â€”
   **seluruh kartu** membuka sidebar rincian (bukan hanya satu ikon). Kartu terdiri dari
-  **tiga baris tanpa divider**: (1) nama utuh satu baris — CSS `white-space: nowrap` +
+  **tiga baris tanpa divider**: (1) nama utuh satu baris â€” CSS `white-space: nowrap` +
   `overflow: hidden` + `text-overflow: ellipsis`, nama lengkap di `title`; (2) pill sisa
   tenggat (`pillLabel`, gaya `.pill soon/.late`, atau "Tanpa tenggat") di kiri dan
-  `jumlah konten` di kanan; (3) `.card-people` dengan `justify-content: space-between` —
+  `jumlah konten` di kanan; (3) `.card-people` dengan `justify-content: space-between` â€”
   pemohon (ikon orang) di kiri, petugas yang menangani (ikon centang) di kanan, masing-
-  masing `title="Pemohon: …"`/`title="Petugas: …"` dan nama dipotong elipsis bila sempit.
+  masing `title="Pemohon: â€¦"`/`title="Petugas: â€¦"` dan nama dipotong elipsis bila sempit.
   Ikon dibuat inline via `ikonKecil(pathData)` (SVG `createElementNS`), bukan library.
 - **Pengelompokan status** berlaku untuk mode list maupun grid: area berjudul **Proses**,
   lalu **Belum**, lalu **Sudah**, sesuai urutan itu. Area yang tidak berisi item tidak
-  dirender. Bila hanya ada item `Sudah`, tetap muncul pesan “Tidak ada permintaan aktif
-  saat ini.” sebelum area Sudah. `#app > section:first-child .section-title` dibuat tanpa
+  dirender. Bila hanya ada item `Sudah`, tetap muncul pesan â€œTidak ada permintaan aktif
+  saat ini.â€ sebelum area Sudah. `#app > section:first-child .section-title` dibuat tanpa
   margin atas agar area pertama tidak terlalu jauh dari header.
   `gantiView` menggambar ulang dari `semuaItem` tanpa request baru, jadi pencarian/filter
   tetap aktif.
 - Nama petugas (J) tampil sebagai badge tepat di sebelah badge pemohon (H), dipisah ikon
-  tautan (`🔗`, `.tie`) sebagai penanda keterikatan; badge petugas memakai bingkai lebih tegas
+  tautan (`ðŸ”—`, `.tie`) sebagai penanda keterikatan; badge petugas memakai bingkai lebih tegas
   (`.badge.petugas`). Setiap petugas punya warna sendiri lewat `petugasKelas()` di klien:
-  `Farhan` → `.badge.petugas.farhan` (cokelat hangat), `Arga` → `.badge.petugas.arga` (teal).
+  `Farhan` â†’ `.badge.petugas.farhan` (cokelat hangat), `Arga` â†’ `.badge.petugas.arga` (teal).
   Nama di luar `PETUGAS` tetap tampil tanpa kelas warna. `.head` `flex-wrap: nowrap`,
   `.title` `overflow: hidden` + `text-overflow: ellipsis` + `white-space: nowrap`,
   badge `flex-shrink: 0`. Nama utuh tetap disimpan di atribut `title` (tooltip).
-- Di kiri nama produk ada tombol panah (`▾`, `.quick-btn`) berisi aksi cepat.
+- Di kiri nama produk ada tombol panah (`â–¾`, `.quick-btn`) berisi aksi cepat.
   Bila kolom J (`handle_by`) masih kosong, dropdown menampilkan label **Ditangani oleh :**
   dan dua pilihan `Farhan`/`Arga`; klik memanggil `tetapkanPetugas(baris, nama)` lalu
   `load()`. Setelah J terisi, dropdown kembali menampilkan `Belum`/`Proses`/`Sudah`:
@@ -243,39 +305,39 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   `disabled`. Aturan urutan ditegakkan server di `ubahStatus(baris, statusBaru)`
   (`Math.abs(selisih) > 1` ditolak); baris tanpa status dianggap `Belum`.
   `ubahStatus` juga menolak perubahan status bila status masih `Belum` dan kolom J kosong.
-  Sukses → `load()` memuat ulang daftar.
+  Sukses â†’ `load()` memuat ulang daftar.
   Tombol panah punya bingkai abu (`1px solid var(--faint)`) dan berubah jadi hitam penuh
   saat hover/terbuka agar mudah terlihat.
-- Setiap baris punya tombol panah kanan (`.chev`, glyph `→`) di ujung kanan baris,
+- Setiap baris punya tombol panah kanan (`.chev`, glyph `â†’`) di ujung kanan baris,
   setelah tanggal/pill. Klik memanggil `bukaRincian(item)` yang mengisi `#drawerTitle`,
   `#drawerStatus`, dan `#drawerBody` lalu menampilkan sidebar `#drawerLayer`.
 - Sidebar rincian: panel kanan selebar 380px (`.drawer`) yang meluncur masuk dengan
-  `transform: translateX(100%)` → `0` saat layer mendapat kelas `is-open` (260ms).
+  `transform: translateX(100%)` â†’ `0` saat layer mendapat kelas `is-open` (260ms).
   Latar `#drawerLayer` (fixed inset 0) menjadi gelap + blur (`rgba(17,17,17,.38)` +
   `backdrop-filter: blur(3px)`). Klik pada area luar panel (`event.target === drawerLayer`)
-  menutup sidebar, begitu juga tombol `×` dan Escape. `body` diberi `overflow: hidden`
+  menutup sidebar, begitu juga tombol `Ã—` dan Escape. `body` diberi `overflow: hidden`
   selama terbuka. Setelah transisi, layer diberi `hidden` lagi (260ms timer).
 - Isi sidebar dibagi per area (`section.detail-section` dengan judul `.detail-heading`):
-  1. **Informasi dasar** — judul = nama produk (kolom A) dengan chip status (F) berwarna
+  1. **Informasi dasar** â€” judul = nama produk (kolom A) dengan chip status (F) berwarna
      di sebelahnya (`.drawer-status` + `.status.<key>` + titik `.dot`, sama seperti daftar
      utama; label `Belum` bila F kosong). Chip itu **bisa diketuk** untuk mengubah status:
-     menu yang muncul sama dengan dropdown panah (`isiMenuAksi`) — bila J kosong hanya
+     menu yang muncul sama dengan dropdown panah (`isiMenuAksi`) â€” bila J kosong hanya
      pilihan `Farhan`/`Arga`, setelah J terisi pilihan status satu langkah (status saat ini
      dan lompatan urutan `disabled`). Setelah sukses `load()` menyegarkan sidebar yang
      terbuka; pesan gagal tampil di bawah judul sidebar (`#drawerAlert`).
      Bila status `Sudah`, teks biasa durasi pengerjaan menyusul di samping chip
      (`#drawerDurasi`, `.drawer-durasi`), dihitung
      `durasiPengerjaan(item)` dari selisih `processingAt.ms` (L) ke `successAt.ms` (M)
-     — kosong bila salah satu waktu tidak terbaca. Baris berikutnya: `Pemohon`
+     â€” kosong bila salah satu waktu tidak terbaca. Baris berikutnya: `Pemohon`
      (H) dan `Ditangani oleh` (J, badge berwarna; "Belum ditetapkan" bila kosong). Baris
      berikutnya memakai grid 2 kolom selebar isinya (`repeat(2, auto)`): chip `Tenggat`
      (+ sisa hari) dan chip `Jumlah` (E); tombol **Buka referensi** (C) `grid-column: 1 / -1`
      sehingga lebarnya = gabungan kedua chip, berbentuk kotak membulat hitam penuh
-     (beda dari chip) dengan panah `↗` di kanan, membuka tab baru
+     (beda dari chip) dengan panah `â†—` di kanan, membuka tab baru
      (`target="_blank" rel="noopener"`), hanya bila C berisi URL http/https. Lalu blok
      `Konsep yang diminta` (D, `white-space: pre-wrap`) dan `Lokasi penyimpanan` (G).
      Kolom I (`createdAt`) sengaja tidak ditampilkan.
-  2. **Pelacakan aktivitas** — tabel `.track` 3 kolom (Aktivitas | Keterangan | Waktu)
+  2. **Pelacakan aktivitas** â€” tabel `.track` 3 kolom (Aktivitas | Keterangan | Waktu)
      dari `daftarAktivitas(item)`: `Petugas ditunjuk` (K, keterangan = nama petugas),
      `Status diperbarui` (L, keterangan `Proses`), `Status diperbarui` (M, keterangan
      `Sudah`), ditambah riwayat produk bernama sama: `Sudah pernah dibuat` (keterangan
@@ -284,7 +346,7 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
      hanya entri yang punya waktu yang tampil.
      Bila K, L, dan M kosong semua: "Ups, tampaknya permintaan ini belum disentuh samasekali".
   Field kosong lain tidak dirender; `Pemohon` juga disembunyikan bila H kosong.
-- Perpindahan status **Proses → Sudah** tidak langsung disimpan: `ubahStatus` di klien
+- Perpindahan status **Proses â†’ Sudah** tidak langsung disimpan: `ubahStatus` di klien
   mencegat lalu membuka modal `#overlayLokasi` ("Paste kan lokasi penyimpanan konten")
   berisi satu input teks, diprefill dari kolom G bila sudah ada. Isian wajib diawali
   drive HDD `E:\` / `E:/`; bila bukan, muncul `alert` "ups, tampaknya lokasi tujuan
@@ -295,7 +357,7 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   Modal ini dipakai baik dari dropdown panah di daftar maupun chip status di sidebar.
 - Bila kolom G terisi, sidebar menampilkan tombol **Buka lokasi konten** di bawah blok
   lokasi. Klik menyalin path ke clipboard (label berubah "Lokasi disalin" 1,8 detik),
-  bukan membuka Explorer — lihat catatan batasan di bawah.
+  bukan membuka Explorer â€” lihat catatan batasan di bawah.
 - Di daftar utama, `Konsep` (D) hanya ditampilkan maksimal 5 karakter pertama +
   `...`, dan nama produk (A) maksimal 20 karakter + `..` (`ringkasTeks(teks, maks,
   akhiran)` di `Index.html`) agar baris tidak melebar; teks utuh ada di sidebar
@@ -315,13 +377,13 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   **Edit** membuka `#overlayEdit` (`.edit-overlay`, `z-index: 60`) berisi form yang sama
   dengan form tambah: nama, konsep, satu baris `.field-row-tiga` (tenggat + ceklis
   Urgent + kuantitas), URL referensi, dan advertiser pemohon (select dengan opsi kosong
-  `— Belum ada —` + `Lainnya…`). Nilai diisi dari item (`tanggalIsoDariTeks` mengubah
+  `â€” Belum ada â€”` + `Lainnyaâ€¦`). Nilai diisi dari item (`tanggalIsoDariTeks` mengubah
   `dd/MM/yyyy` ke `yyyy-MM-dd`; `angkaKonten` mengambil angka dari teks jumlah). Tenggat
-  minimum memakai `tanggalMinimumLokal()`, **kecuali** tanggal item lebih awal — tenggat
+  minimum memakai `tanggalMinimumLokal()`, **kecuali** tanggal item lebih awal â€” tenggat
   lama tetap boleh disimpan. Simpan memanggil `ubahPermintaan(data)` dengan `data.baris`.
-  **Hapus** membuka `#overlayHapus` (konfirmasi, Batal/Hapus permintaan); sukses →
+  **Hapus** membuka `#overlayHapus` (konfirmasi, Batal/Hapus permintaan); sukses â†’
   `tutupHapusModal()`, `tutupRincian()`, lalu `load()`.
-  Server: `ubahPermintaan` hanya menulis A–E, H, N; `hapusPermintaan` memakai
+  Server: `ubahPermintaan` hanya menulis Aâ€“E, H, N; `hapusPermintaan` memakai
   `sheet.deleteRow`. Keduanya menolak baris di luar `BARIS_AWAL_DATA..getLastRow()` dan
   baris yang kolom A-nya kosong. Status/lokasi/petugas/waktu tidak bisa diubah lewat edit.
 
@@ -329,14 +391,14 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
 1. Versi awal memakai header baris 3, data mulai baris 4, deadline kolom C, nama di kolom A,
    dan deteksi kolom berdasarkan teks header.
 2. Lalu ada filter: sembunyikan baris berstatus ketersediaan `false` serta baris tanpa nama produk.
-3. Sekarang: skema kolom final A–G mulai baris 2, filter status-false dihapus, status menjadi
+3. Sekarang: skema kolom final Aâ€“G mulai baris 2, filter status-false dihapus, status menjadi
    tiga nilai (`Belum`/`Proses`/`Sudah`) dan ditampilkan sebagai titik + label.
 4. Kolom H ditambahkan untuk nama peminta (ads), ditampilkan sebagai `Permintaan : [nama]`.
    Pengurutan diubah menjadi sisa waktu paling sedikit, lalu jumlah konten terbanyak.
 5. Tanggal di sheet ditulis `dd/mm/yy` (mis. `23/11/26`) sehingga `keTanggal` harus
    menerima tahun 2 digit. Ditambahkan form tambah permintaan di halaman.
 6. Form direvisi: status & lokasi dihapus (diisi manual), tenggat jadi date picker
-   minimal H+2, kuantitas angka 1–6. Daftar direvisi: nama+badge satu baris dengan
+   minimal H+2, kuantitas angka 1â€“6. Daftar direvisi: nama+badge satu baris dengan
    ellipsis, dan aksi cepat ubah status berurutan lewat tombol panah.
 7. Kolom J `handle_by` ditambahkan: petugas `Farhan`/`Arga`. Selama J kosong, dropdown panah
    hanya menampilkan pilihan petugas berlabel **Ditangani oleh :**; status `Belum` tidak bisa
@@ -344,14 +406,14 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
 8. Badge petugas dibedakan warna (Farhan cokelat, Arga teal) supaya sekali lihat kelihatan
    siapa yang menangani. Ditambahkan tombol panah kanan per baris yang membuka sidebar
    rincian dari kanan (`.drawer`), dengan latar gelap + blur di luar panel; klik area luar,
-   tombol ×, atau Escape menutup sidebar.
-9. Pelacakan waktu ditambahkan lewat kolom K–M (`handled_at`, `processing_at`, `success_at`),
+   tombol Ã—, atau Escape menutup sidebar.
+9. Pelacakan waktu ditambahkan lewat kolom Kâ€“M (`handled_at`, `processing_at`, `success_at`),
    diisi server saat petugas ditunjuk dan saat status berubah. Sidebar rincian disusun ulang
-   menjadi area **Informasi dasar** (A–J kecuali I) dan **Pelacakan aktivitas**
+   menjadi area **Informasi dasar** (Aâ€“J kecuali I) dan **Pelacakan aktivitas**
    (tabel Aktivitas/Keterangan/Waktu). `createdAt` (I) tidak lagi ditampilkan; referensi
    menjadi tombol ke tab baru.
 10. Status di sidebar diubah jadi chip berwarna (dulu teks kecil), ditambah durasi
-   pengerjaan Proses→Sudah untuk status `Sudah`, dan tombol referensi dibuat selebar
+   pengerjaan Prosesâ†’Sudah untuk status `Sudah`, dan tombol referensi dibuat selebar
    gabungan chip tenggat+jumlah dengan gaya tombol kotak hitam.
 11. Daftar diberi pencarian bebas dan filter (urutan tenggat asc/desc, petugas,
    status) di klien; keduanya bekerja di atas data yang sudah dimuat, tanpa request ulang.
@@ -375,7 +437,7 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
    `halaman-muncul`. Penutupan lewat `tutupBeranimasi()` (kelas `is-tutup` + timeout) agar
    elemen tetap terlihat selama animasi keluar, dan `bukaSegera()` membersihkan timer/kelas
    itu saat dibuka lagi. `gambarDaftar(animasi)` mematikan animasi saat mengetik pencarian.
-18. Alur Proses → Sudah diberi modal lokasi: kolom G wajib diisi dan harus berada di HDD
+18. Alur Proses â†’ Sudah diberi modal lokasi: kolom G wajib diisi dan harus berada di HDD
    (`E:\`), dicek di klien (`lokasiHddValid`) dan server (`AWALAN_LOKASI`), sebelum status
    benar-benar berubah menjadi Sudah.
 19. Tombol "Buka lokasi konten" di sidebar menyalin path kolom G ke clipboard dengan label
@@ -391,21 +453,21 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
    klien tidak mem-parse teks `createdAt`.
 22. Modal form: flip sekarang ikut memutar kartu modalnya (bukan hanya isi form), pilihan
    produk lama diganti dropdown kustom berisi kotak pencarian (bukan `<select>` native),
-   ceklis urgent diletakkan di tengah baris tenggat–kuantitas, dan border daftar/kartu
+   ceklis urgent diletakkan di tengah baris tenggatâ€“kuantitas, dan border daftar/kartu
    dibedakan untuk permintaan biasa/berulang/urgent. Pelacakan aktivitas menampilkan
    riwayat produk bernama sama (`Sudah pernah dibuat`, `Kembali diminta untuk dibuat`).
    Ditambahkan peringatan `#overlayUrgent` (Lewati/Lihat) sebelum menugaskan petugas bila
    masih ada permintaan urgent tanpa petugas; pilihan Lihat mengedipkan baris/kartu target
-   ±3 detik.
+   Â±3 detik.
 23. Sidebar rincian diberi dua ikon aksi: edit dan hapus. Edit memakai modal form terpisah
-   (`#overlayEdit`) yang hanya menulis kolom isian (A–E, H, N) lewat `ubahPermintaan`,
+   (`#overlayEdit`) yang hanya menulis kolom isian (Aâ€“E, H, N) lewat `ubahPermintaan`,
    sedangkan hapus memakai konfirmasi (`#overlayHapus`) lalu `hapusPermintaan`
    (`deleteRow`). Status, lokasi, petugas, dan waktu pelacakan sengaja tetap hanya bisa
    diubah lewat alur yang sudah ada.
 24. Form produk baru diberi gerbang duplikat: nama produk yang **mirip** dengan yang sudah
-   pernah diminta (skor kemiripan ≥ 0,66, bukan hanya identik) atau link referensi yang sama
-   memunculkan modal berisi kartu permintaan lama, dengan pilihan batalkan atau “produk ini
-   berbeda”. Pilihan berbeda wajib mengisi link referensi; link
+   pernah diminta (skor kemiripan â‰¥ 0,66, bukan hanya identik) atau link referensi yang sama
+   memunculkan modal berisi kartu permintaan lama, dengan pilihan batalkan atau â€œproduk ini
+   berbedaâ€. Pilihan berbeda wajib mengisi link referensi; link
    yang sama dengan data lama = produk sama (permintaan dibatalkan dengan pesan pemohon &
    nama produk lama), link berbeda = permintaan dikirim memakai link baru itu. Ditaruh di
    klien karena `semuaItem` sudah memuat seluruh data dan mode produk lama harus tetap bisa
@@ -420,7 +482,64 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
    sebelah navigasi halaman dan konfirmasi peringatan performa setiap kali ukuran diubah.
    Pemotongan di klien setelah filter/urutan, jadi daftar utama maupun hasil filter sama-sama
    berhalaman tanpa request baru.
+27. Halaman performa diberi tab **Petugas** / **Konten** tepat di bawah divider chart, dengan
+   gaya header tab browser (tab aktif menyambung ke panel). Panel Petugas tetap memuat
+   rincian per petugas (judul `Rincian` dihapus karena sudah diwakili label tab); panel
+   Konten awalnya masih placeholder (diisi pada keputusan 28). Perpindahan tab memakai
+   animasi geser berarah: ke Konten masuk dari kanan, kembali ke Petugas masuk dari kiri.
+28. Panel tab **Konten** diisi dari sheet `dataKonten`: konten dikelompokkan per produk dalam
+   daftar expandable (`.konten-grup`), dan konten dari permintaan berulang dipisah ke area
+   bertanda â€œPermintaan berulangâ€ di bawah data utama. Server kini mengirim `petugas`,
+   `mulai`, `selesai`, `lead`, `paid`, dan `tayang` per baris konten. Grafik di atas tab ikut
+   berganti: tab Petugas = pie konten selesai per petugas, tab Konten = top 5 konten dengan
+   lead terbanyak lalu waktu pengerjaan tercepat.
+29. Performa iklan konten dicatat kumulatif per baris `dataKonten`: modal **Catat** dari panel
+   Konten meminta tanggal mulai tayang + tambahan lead/paid (ditambahkan ke nilai tersimpan,
+   bukan menimpa). Kolom baru: J `paid`, K `tayang_at`. Batasan di klien dan server: tidak ada
+   angka < 0, total paid tidak boleh melebihi total lead, tanggal tayang minimal hari konten
+   dibuat (`processing_at`). Durasi â€œtayang sampai sekarangâ€ dihitung saat render.
+30. Klasifikasi konten ditambahkan sebagai tab ketiga halaman performa dan dihitung otomatis
+   di klien. `dataKonten` bertambah kolom L `biaya` (kumulatif, diisi modal **Catat** bersama
+   lead/paid); CPA = total `biaya` / total `lead` (CPA lead, acuan klasifikasi; CPA paid
+   hanya info). Penilaian dilakukan per **produk**
+   (`produkKlasifikasi`): seluruh baris konten produk yang sama (maksimal 6) diakumulasikan,
+   umur tayang memakai `tayang_at` paling awal. Aturannya ketat dan harus cocok persis:
+   **Winning banget** = CPA <50rb + leads >400 + >1 bulan; **Agak winning** = CPA 50-55rb +
+   leads 200-400 + 1 bulan; **Under winning** = CPA 55-59rb + leads 150-200 + 2 minggu.
+   Bila 2 dari 3 acuan terpenuhi dan yang gagal CPA/leads, produk dicek sekali ke tingkat di
+   bawahnya; gagal = **Anggeran**. Bila yang gagal hanya waktu: lebih cepat dari batas
+   tingkat itu naik satu tingkat (maks Winning banget), lebih lambat = **Anggeran**. Data
+   belum lengkap = **Belum dinilai**. Batas tiap dimensi ada di satu
+   tempat di klien (`kelasCpaKonten`, `kelasLeadsKonten`, `kelasSustainableKonten`).
+31. Pencatatan performa dipindah dari kolom kumulatif di `dataKonten` ke sheet `dataHarian`
+   (keputusan #30 digantikan pada bagian penyimpanan performa). `dataKonten` kini 8 kolom
+   (identitas/status saja); kolom Iâ€“L lama dihapus oleh `ambilAtauBuatSheetKonten()`.
+   `dataHarian` menyimpan satu baris per konten per tanggal dengan tambahan hari itu, dan
+   `catatHarianKonten` menambahkan ke baris tanggal yang sama (tidak menimpa) memakai
+   `LockService`, sehingga total konten adalah akumulasi. Lama konten dihitung dari tanggal
+   catatan paling awal sampai paling akhir, bukan dari satu kolom `tayang_at` yang dulu bisa
+   tertimpa. Tidak ada migrasi data lama: data performa lama sengaja dikosongkan agar aturan
+   klasifikasi bisa diuji ulang dari nol.
+32. Orientasi lama catatan diubah: bukan lagi "tanggal catatan pertama sampai hari ini",
+   melainkan "tanggal catatan pertama sampai tanggal catatan terakhir". `bacaHarianKonten()`
+   mengirim `tayang` (paling awal) dan `terakhir` (paling akhir); klien memakai
+   `rentangCatatan(tayang, terakhir)` untuk umur konten maupun produk, dan label UI menjadi
+   `catatan n hari`. Ambang 2/3/14/30 hari tidak berubah.
+33. Aturan klasifikasi untuk kegagalan dimensi waktu diperhalus dan jalur cepat â‰¤2 hari
+   (`tingkatCepat`) dihapus. Bila 2 dari 3 acuan sebuah tingkat terpenuhi dan yang gagal
+   hanya rentang catatan, arah selisihnya menentukan: lebih cepat dari batas tingkat itu
+   naik satu tingkat (maks Winning banget), lebih lambat = Anggeran. Batas band ada di
+   `BATAS_WAKTU_TINGKAT` (4-14, 15-30, >30 hari) dan hanya berlaku untuk dimensi waktu.
 
+34. Tab **Konten** dan **Klasifikasi** digabung menjadi satu tab **Konten & klasifikasi**.
+   Isinya satu halaman vertikal: rincian konten lebih dulu, lalu klasifikasi produk, dipisah
+   hierarki judul dan garis halus. Grafik tab gabungan menampilkan top 5 konten. Kedua bagian
+   dan barisnya memakai animasi masuk bertahap; buka/tutup grup konten memakai animasi keluar/masuk.
+35. Pada bagian klasifikasi, area kategori ditampilkan berurutan: **Winning banget**, **Agak
+   winning**, **Winning**, **Under perfome**, lalu **Anggeran**. **Belum dinilai** ditampilkan
+   terpisah dengan pembatas visual. Pemetaan aturan lama saat ini menaruh kategori `under`
+   pada **Under perfome**; aturan klasifikasi belum menghasilkan kategori **Winning**, sehingga
+   area itu tetap kosong sampai ambangnya ditentukan.
 ## Konvensi desain halaman
 Minimalis monokrom: latar putih, teks `#111`, abu `#8a8a8a`/`#b3b3b3`, garis pemisah `#ececec`.
 Lebar konten maksimal 640px, aksen hitam untuk pill mendesak dan tombol utama.
@@ -432,7 +551,7 @@ popover filter.
 ## Hal yang perlu dikonfirmasi / diketahui
 - Sheet target sudah final: `SHEET_PERMINTAAN = "dataMaster"` (sebelumnya sempat memakai
   nama lama `listPermintaan`/`listPermintaanYanca`). Jangan tertukar dengan `yanca` pada
-  `PEMINTA_TETAP` — itu nama advertiser pemohon, bukan nama sheet.
+  `PEMINTA_TETAP` â€” itu nama advertiser pemohon, bukan nama sheet.
 - Belum ada build/linter. Shell bash + `node` ternyata tersedia, jadi script inline `Index.html`
   bisa diekstrak lalu dicek dengan `node --check`; pengujian perilaku tetap lewat `clasp push`
   lalu membuka URL web app.

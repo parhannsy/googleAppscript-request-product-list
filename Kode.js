@@ -4,6 +4,7 @@ const SHEET_PERMINTAAN = "dataMaster";
 const BARIS_AWAL_DATA = 2; // data mulai baris 2 (baris 1 = judul kolom)
 const KOLOM_AKHIR = 15; // kolom A..O (O = request_id)
 const SHEET_KONTEN = "dataKonten";
+const SHEET_HARIAN = "dataHarian";
 
 // Pemetaan kolom. 1 baris (A sampai H) = 1 data utuh.
 const KOLOM = {
@@ -24,10 +25,14 @@ const KOLOM = {
   requestId: 15, // O - ID tetap permintaan
 };
 
+// dataKonten hanya menyimpan identitas dan status konten. Performa harian
+// (lead, paid, biaya) ada di sheet dataHarian, satu baris per konten per tanggal.
 const HEADER_KONTEN = ["content_id", "request_id", "nama_konten", "status", "petugas", "processing_at", "success_at", "lokasi"];
+const HEADER_HARIAN = ["tanggal", "content_id", "request_id", "lead", "paid", "biaya", "dicatat_at"];
 
 // Format tampilan kolom waktu pelacakan (K..M)
 const FORMAT_WAKTU = "dd/MM/yyyy HH:mm";
+const FORMAT_TANGGAL = "dd/MM/yyyy";
 
 const STATUS_KONTEN = ["Belum", "Proses", "Sudah"];
 
@@ -77,7 +82,7 @@ function getPermintaan(mode) {
 
   const items = [];
   const waktuCreate = []; // created_at (epoch) tiap item, sejajar dengan `items`
-  const kontenPerPermintaan = bacaKontenPerPermintaan(ss, timezone);
+  const kontenPerPermintaan = bacaKontenPerPermintaan(ss, timezone, hanya === "semua");
 
   for (let r = 0; r < displays.length; r++) {
     // Hanya baris yang kolom A-nya terisi yang ditampilkan
@@ -219,24 +224,108 @@ function getPermintaan(mode) {
   };
 }
 
-function bacaKontenPerPermintaan(ss, timezone) {
+function bacaKontenPerPermintaan(ss, timezone, denganPerforma) {
   const sheet = ss.getSheetByName(SHEET_KONTEN);
   const hasil = {};
   if (!sheet || sheet.getLastRow() < 2) return hasil;
+
+  // Riwayat harian hanya dibutuhkan halaman performa; daftar aktif/selesai
+  // tidak perlu membaca seluruh sheet dataHarian.
+  const harian = denganPerforma === false ? {} : bacaHarianKonten(ss);
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADER_KONTEN.length).getValues();
   rows.forEach(function (row) {
     const requestId = String(row[1] || "").trim();
+    const id = String(row[0] || "").trim();
     if (!requestId) return;
     if (!hasil[requestId]) hasil[requestId] = [];
+    const performa = harian[id] || { lead: 0, paid: 0, biaya: 0, tayang: "", terakhir: "", harian: [] };
     hasil[requestId].push({
-      id: String(row[0] || ""),
+      id: id,
       nama: String(row[2] || ""),
       status: String(row[3] || "Proses"),
-      selesai: row[6] ? keWaktu(row[6], Utilities.formatDate(row[6], timezone, "dd/MM/yyyy HH:mm"), timezone) : null,
+      petugas: String(row[4] || "").trim(),
+      mulai: waktuKonten(row[5], timezone),
+      selesai: waktuKonten(row[6], timezone),
+      lead: performa.lead,
+      paid: performa.paid,
+      biaya: performa.biaya,
+      tayang: performa.tayang,
+      terakhir: performa.terakhir,
+      harian: performa.harian,
       lokasi: String(row[7] || "")
     });
   });
   return hasil;
+}
+
+// Baca sheet dataHarian dan jumlahkan per content_id. `tayang` = tanggal
+// catatan paling awal, `terakhir` = tanggal catatan paling akhir; rentang
+// keduanya = lama konten dicatat (perjalanan, bukan sejak hari ini).
+// `harian` = rincian per tanggal untuk rujukan modal Catat.
+function bacaHarianKonten(ss) {
+  const sheet = ss.getSheetByName(SHEET_HARIAN);
+  const hasil = {};
+  if (!sheet || sheet.getLastRow() < 2) return hasil;
+
+  const timezone = ss.getSpreadsheetTimeZone();
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADER_HARIAN.length).getValues();
+
+  rows.forEach(function (row) {
+    const id = String(row[1] || "").trim();
+    const tanggal = keTanggal(row[0]);
+    if (!id || !tanggal) return;
+
+    const iso = Utilities.formatDate(tanggal, timezone, "yyyy-MM-dd");
+    if (!hasil[id]) {
+      hasil[id] = { lead: 0, paid: 0, biaya: 0, tayangIso: "", akhirIso: "", harian: [] };
+    }
+
+    const lead = angkaDariTeks(row[3]);
+    const paid = angkaDariTeks(row[4]);
+    const biaya = angkaDariTeks(row[5]);
+    const isi = hasil[id];
+    isi.lead += lead;
+    isi.paid += paid;
+    isi.biaya += biaya;
+    isi.harian.push({
+      tanggal: Utilities.formatDate(tanggal, timezone, FORMAT_TANGGAL),
+      lead: lead,
+      paid: paid,
+      biaya: biaya
+    });
+    if (!isi.tayangIso || iso < isi.tayangIso) isi.tayangIso = iso;
+    if (!isi.akhirIso || iso > isi.akhirIso) isi.akhirIso = iso;
+  });
+
+  const keTeksTanggal = function (iso) {
+    return iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
+  };
+
+  Object.keys(hasil).forEach(function (id) {
+    const isi = hasil[id];
+    isi.harian.sort(function (a, b) {
+      return tanggalIso(a.tanggal).localeCompare(tanggalIso(b.tanggal));
+    });
+    isi.tayang = keTeksTanggal(isi.tayangIso);
+    isi.terakhir = keTeksTanggal(isi.akhirIso);
+    delete isi.tayangIso;
+    delete isi.akhirIso;
+  });
+
+  return hasil;
+}
+
+// dd/MM/yyyy -> yyyy-MM-dd (untuk mengurutkan rincian harian)
+function tanggalIso(teks) {
+  const bagian = String(teks || "").split("/");
+  return bagian.length === 3 ? bagian[2] + "-" + bagian[1] + "-" + bagian[0] : "";
+}
+
+// Sel waktu di sheet dataKonten bisa berupa Date atau teks.
+function waktuKonten(nilai, timezone) {
+  if (nilai instanceof Date && !isNaN(nilai.getTime())) return keWaktu(nilai, "", timezone);
+  if (typeof nilai === "string" && nilai.trim()) return keWaktu(null, nilai, timezone);
+  return null;
 }
 
 // Menyeragamkan status menjadi Belum / Proses / Sudah
@@ -677,6 +766,7 @@ function siapkanIndeksDanSheetKonten() {
   const lastRow = master.getLastRow();
   if (lastRow < BARIS_AWAL_DATA) {
     ambilAtauBuatSheetKonten(ss);
+    ambilAtauBuatSheetHarian(ss);
     return { requestIds: 0, konten: 0 };
   }
 
@@ -694,6 +784,7 @@ function siapkanIndeksDanSheetKonten() {
     .setValues(values.map(function (row) { return [row[KOLOM.requestId - 1] || ""]; }));
 
   const contentSheet = ambilAtauBuatSheetKonten(ss);
+  ambilAtauBuatSheetHarian(ss);
   const existing = new Set();
   if (contentSheet.getLastRow() > 1) {
     contentSheet.getRange(2, 1, contentSheet.getLastRow() - 1, 1).getDisplayValues()
@@ -726,6 +817,16 @@ function ambilAtauBuatSheetKonten(ss) {
   let sheet = ss.getSheetByName(SHEET_KONTEN);
   if (!sheet) sheet = ss.insertSheet(SHEET_KONTEN);
   sheet.getRange(1, 1, 1, HEADER_KONTEN.length).setValues([HEADER_KONTEN]);
+  // Kolom performa lama (I..L) dihapus; penggantinya sheet dataHarian.
+  const lebih = sheet.getLastColumn() - HEADER_KONTEN.length;
+  if (lebih > 0) sheet.deleteColumns(HEADER_KONTEN.length + 1, lebih);
+  return sheet;
+}
+
+function ambilAtauBuatSheetHarian(ss) {
+  let sheet = ss.getSheetByName(SHEET_HARIAN);
+  if (!sheet) sheet = ss.insertSheet(SHEET_HARIAN);
+  sheet.getRange(1, 1, 1, HEADER_HARIAN.length).setValues([HEADER_HARIAN]);
   return sheet;
 }
 
@@ -833,6 +934,119 @@ function catatProgresKonten(requestId, daftarId, lokasi, rampungSemua) {
     catatWaktu(master, barisMaster, 2, 1);
   }
   return { ok: true, selesaiSemua: !!rampungSemua };
+}
+
+// Mencatat performa satu konten pada satu tanggal. Angka yang dikirim adalah
+// tambahan hari itu: bila tanggal tersebut sudah punya baris, nilainya
+// dijumlahkan ke baris itu (bukan ditimpa) sehingga riwayat harian tetap utuh
+// dan total konten menjadi akumulasi perjalanan. CPA tidak disimpan;
+// acuan klasifikasi = biaya / lead (CPA paid hanya informasi).
+function catatHarianKonten(contentId, tanggalTeks, leadHarian, paidHarian, biayaHarian) {
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(10000);
+
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const master = ss.getSheetByName(SHEET_KONTEN);
+    if (!master) return { ok: false, message: "Sheet data konten belum tersedia." };
+
+    const id = String(contentId || "").trim();
+    if (!id) return { ok: false, message: "Konten tidak valid." };
+
+    const lead = angkaHarian(leadHarian);
+    const paid = angkaHarian(paidHarian);
+    const biaya = angkaHarian(biayaHarian);
+    if (lead === null || paid === null || biaya === null) {
+      return { ok: false, message: "Lead, paid, dan biaya iklan harus bilangan bulat 0 atau lebih." };
+    }
+
+    const timezone = ss.getSpreadsheetTimeZone();
+    const tanggal = keTanggal(String(tanggalTeks || "").trim());
+    if (!tanggal) return { ok: false, message: "Tanggal catatan wajib diisi." };
+
+    const iso = Utilities.formatDate(tanggal, timezone, "yyyy-MM-dd");
+    const hariIni = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
+    if (iso > hariIni) return { ok: false, message: "Tanggal catatan tidak boleh melewati hari ini." };
+
+    const lastKonten = master.getLastRow();
+    if (lastKonten < 2) return { ok: false, message: "Daftar konten belum tersedia." };
+
+    const kontenRows = master.getRange(2, 1, lastKonten - 1, HEADER_KONTEN.length).getValues();
+    const indeksKonten = kontenRows.findIndex(function (row) { return String(row[0]).trim() === id; });
+    if (indeksKonten < 0) return { ok: false, message: "Konten tidak ditemukan." };
+
+    const requestId = String(kontenRows[indeksKonten][1] || "").trim();
+    const dibuat = keTanggal(kontenRows[indeksKonten][5]);
+    if (dibuat && iso < Utilities.formatDate(dibuat, timezone, "yyyy-MM-dd")) {
+      return { ok: false, message: "Tanggal catatan minimal tanggal konten dibuat (tidak boleh H-1)." };
+    }
+
+    const sheet = ambilAtauBuatSheetHarian(ss);
+    const last = sheet.getLastRow();
+    const rows = last >= 2 ? sheet.getRange(2, 1, last - 1, HEADER_HARIAN.length).getValues() : [];
+    let barisTarget = -1;
+    const total = { lead: 0, paid: 0, biaya: 0 };
+
+    rows.forEach(function (row, i) {
+      const rowId = String(row[1] || "").trim();
+      const rowTanggal = keTanggal(row[0]);
+      if (!rowId || !rowTanggal) return;
+      const rowIso = Utilities.formatDate(rowTanggal, timezone, "yyyy-MM-dd");
+      if (rowId !== id) return;
+
+      // Baris tanggal yang sama ikut dihitung: angka baru ditambahkan ke sana.
+      if (rowIso === iso) barisTarget = i + 2;
+      total.lead += angkaDariTeks(row[3]);
+      total.paid += angkaDariTeks(row[4]);
+      total.biaya += angkaDariTeks(row[5]);
+    });
+
+    const leadTotal = total.lead + lead;
+    const paidTotal = total.paid + paid;
+    if (paidTotal > leadTotal) {
+      return {
+        ok: false,
+        message: "Paid tidak boleh melebihi lead (total " + paidTotal + " paid dari " + leadTotal + " lead).",
+      };
+    }
+
+    const nilai = [tanggal, id, requestId, lead, paid, biaya, new Date()];
+    if (barisTarget > 0) {
+      const lama = sheet.getRange(barisTarget, 1, 1, HEADER_HARIAN.length).getValues()[0];
+      nilai[3] = angkaDariTeks(lama[3]) + lead;
+      nilai[4] = angkaDariTeks(lama[4]) + paid;
+      nilai[5] = angkaDariTeks(lama[5]) + biaya;
+      nilai[6] = new Date();
+      sheet.getRange(barisTarget, 1, 1, HEADER_HARIAN.length).setValues([nilai]);
+    } else {
+      sheet.getRange(sheet.getLastRow() + 1, 1, 1, HEADER_HARIAN.length).setValues([nilai]);
+    }
+
+    const barisBaru = barisTarget > 0 ? barisTarget : sheet.getLastRow();
+    sheet.getRange(barisBaru, 1).setNumberFormat(FORMAT_TANGGAL);
+    sheet.getRange(barisBaru, 4, 1, 3).setNumberFormat("#,##0");
+
+    const segar = bacaHarianKonten(ss)[id] || { lead: 0, paid: 0, biaya: 0, tayang: "", terakhir: "" };
+    return {
+      ok: true,
+      lead: segar.lead,
+      paid: segar.paid,
+      biaya: segar.biaya,
+      tayang: segar.tayang,
+      terakhir: segar.terakhir,
+      tanggal: Utilities.formatDate(tanggal, timezone, FORMAT_TANGGAL),
+    };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+// Angka harian dari form: kosong = 0, hanya bilangan bulat >= 0.
+function angkaHarian(nilai) {
+  const teks = String(nilai == null ? "" : nilai).trim();
+  if (teks === "") return 0;
+  if (!/^\d+$/.test(teks)) return null;
+  return parseInt(teks, 10);
 }
 
 // Mencatat waktu transisi status ke kolom K..M supaya pelacakan aktivitas terisi
