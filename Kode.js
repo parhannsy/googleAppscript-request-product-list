@@ -1041,6 +1041,159 @@ function catatHarianKonten(contentId, tanggalTeks, leadHarian, paidHarian, biaya
   }
 }
 
+// Mencatat beberapa kombinasi konten dan tanggal dalam satu batch.
+// Semua entri divalidasi sebelum sheet ditulis agar batch yang tidak valid
+// tidak meninggalkan sebagian catatan tersimpan.
+function catatHarianKontenMasal(daftarInput) {
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(10000);
+
+  try {
+    if (!Array.isArray(daftarInput) || daftarInput.length < 2) {
+      return { ok: false, message: "Catat masal memerlukan setidaknya dua baris catatan." };
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheetKonten = ss.getSheetByName(SHEET_KONTEN);
+    if (!sheetKonten || sheetKonten.getLastRow() < 2) {
+      return { ok: false, message: "Daftar konten belum tersedia." };
+    }
+
+    const timezone = ss.getSpreadsheetTimeZone();
+    const hariIni = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
+    const kontenRows = sheetKonten.getRange(2, 1, sheetKonten.getLastRow() - 1, HEADER_KONTEN.length).getValues();
+    const kontenById = Object.create(null);
+    kontenRows.forEach(function (row) {
+      const id = String(row[0] || "").trim();
+      if (id) kontenById[id] = {
+        requestId: String(row[1] || "").trim(),
+        nama: String(row[2] || id).trim(),
+        mulai: keTanggal(row[5]),
+      };
+    });
+
+    const sheetHarian = ambilAtauBuatSheetHarian(ss);
+    const lastHarian = sheetHarian.getLastRow();
+    const rows = lastHarian >= 2
+      ? sheetHarian.getRange(2, 1, lastHarian - 1, HEADER_HARIAN.length).getValues()
+      : [];
+    const totalById = Object.create(null);
+    const rowByKey = Object.create(null);
+    rows.forEach(function (row, i) {
+      const id = String(row[1] || "").trim();
+      const tanggal = keTanggal(row[0]);
+      if (!id || !tanggal) return;
+      const iso = Utilities.formatDate(tanggal, timezone, "yyyy-MM-dd");
+      const key = id + "\u0000" + iso;
+      rowByKey[key] = i;
+      if (!totalById[id]) totalById[id] = { lead: 0, paid: 0 };
+      totalById[id].lead += angkaDariTeks(row[3]);
+      totalById[id].paid += angkaDariTeks(row[4]);
+    });
+
+    const tambahanById = Object.create(null);
+    const tambahanByTanggal = Object.create(null);
+    const errors = [];
+    daftarInput.forEach(function (input, index) {
+      input = input || {};
+      const nomor = index + 1;
+      const id = String(input.contentId || "").trim();
+      const konten = kontenById[id];
+      if (!konten) {
+        errors.push("Baris " + nomor + ": pilih konten yang valid.");
+        return;
+      }
+
+      const tanggal = keTanggal(String(input.tanggal || "").trim());
+      if (!tanggal) {
+        errors.push("Baris " + nomor + ": tanggal catatan wajib diisi.");
+        return;
+      }
+      const iso = Utilities.formatDate(tanggal, timezone, "yyyy-MM-dd");
+      if (iso > hariIni) {
+        errors.push("Baris " + nomor + ": tanggal catatan tidak boleh melewati hari ini.");
+        return;
+      }
+      if (konten.mulai && iso < Utilities.formatDate(konten.mulai, timezone, "yyyy-MM-dd")) {
+        errors.push("Baris " + nomor + ": tanggal catatan lebih awal dari tanggal konten dibuat.");
+        return;
+      }
+
+      const lead = angkaHarian(input.lead);
+      const paid = angkaHarian(input.paid);
+      const biaya = angkaHarian(input.biaya);
+      if (lead === null || paid === null || biaya === null) {
+        errors.push("Baris " + nomor + ": lead, paid, dan biaya harus bilangan bulat 0 atau lebih.");
+        return;
+      }
+
+      if (!tambahanById[id]) tambahanById[id] = { lead: 0, paid: 0 };
+      tambahanById[id].lead += lead;
+      tambahanById[id].paid += paid;
+
+      const pairKey = id + "\u0000" + iso;
+      if (!tambahanByTanggal[pairKey]) {
+        tambahanByTanggal[pairKey] = {
+          tanggal: tanggal,
+          id: id,
+          requestId: konten.requestId,
+          lead: 0,
+          paid: 0,
+          biaya: 0,
+        };
+      }
+      tambahanByTanggal[pairKey].lead += lead;
+      tambahanByTanggal[pairKey].paid += paid;
+      tambahanByTanggal[pairKey].biaya += biaya;
+    });
+
+    if (errors.length) return { ok: false, message: errors.join(" ") };
+
+    const totalErrors = [];
+    Object.keys(tambahanById).forEach(function (id) {
+      const lama = totalById[id] || { lead: 0, paid: 0 };
+      const baru = tambahanById[id];
+      if (lama.paid + baru.paid > lama.lead + baru.lead) {
+        totalErrors.push("Paid total konten " + kontenById[id].nama + " tidak boleh melebihi lead.");
+      }
+    });
+    if (totalErrors.length) return { ok: false, message: totalErrors.join(" ") };
+
+    const sekarang = new Date();
+    Object.keys(tambahanByTanggal).forEach(function (pairKey) {
+      const tambahan = tambahanByTanggal[pairKey];
+      const indeks = rowByKey[pairKey];
+      if (indeks !== undefined) {
+        rows[indeks][3] = angkaDariTeks(rows[indeks][3]) + tambahan.lead;
+        rows[indeks][4] = angkaDariTeks(rows[indeks][4]) + tambahan.paid;
+        rows[indeks][5] = angkaDariTeks(rows[indeks][5]) + tambahan.biaya;
+        rows[indeks][6] = sekarang;
+      } else {
+        rows.push([tambahan.tanggal, tambahan.id, tambahan.requestId,
+          tambahan.lead, tambahan.paid, tambahan.biaya, sekarang]);
+      }
+    });
+
+    if (rows.length) {
+      sheetHarian.getRange(2, 1, rows.length, HEADER_HARIAN.length).setValues(rows);
+      sheetHarian.getRange(2, 1, rows.length, 1).setNumberFormat(FORMAT_TANGGAL);
+      sheetHarian.getRange(2, 4, rows.length, 3).setNumberFormat("#,##0");
+    }
+
+    const segar = bacaHarianKonten(ss);
+    return {
+      ok: true,
+      jumlahCatatan: daftarInput.length,
+      konten: Object.keys(tambahanById).map(function (id) {
+        const data = segar[id] || { lead: 0, paid: 0, biaya: 0 };
+        return { id: id, lead: data.lead, paid: data.paid, biaya: data.biaya };
+      }),
+    };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
 // Angka harian dari form: kosong = 0, hanya bilangan bulat >= 0.
 function angkaHarian(nilai) {
   const teks = String(nilai == null ? "" : nilai).trim();

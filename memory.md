@@ -258,6 +258,13 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   `catatHarianKonten(contentId, tanggal, lead, paid, biaya)`. Sukses menutup modal dan
   `muat('semua')`. Baris konten menampilkan `x lead Â· y paid Â· catatan n hari` di
   `.konten-baris-performa`, dengan total dan rentang hari dihitung dari `dataHarian`.
+- Tombol **Catat performa** di header membuka pilihan mode: **Catat performa** (satu
+  konten, memakai pemilih konten yang dapat dicari dan dikelompokkan per produk) atau
+  **Catat masal**. Mode masal menyediakan baris berulang; satu baris berisi konten, tanggal,
+  tambahan lead, paid, dan biaya. Minimal dua baris harus dikirim. `catatHarianKontenMasal`
+  memvalidasi semua entri di bawah `LockService` sebelum menulis, menjumlahkan baris dengan
+  pasangan konten-tanggal yang sama, dan menolak tanggal sebelum konten dibuat/di masa depan
+  atau total paid yang melebihi total lead.
 - Bagian **Klasifikasi** dalam tab gabungan menilai per **produk**, bukan per baris konten: lead, paid, dan
   biaya dijumlahkan dari seluruh konten produk itu, acuan klasifikasi = CPA lead (total biaya /
   total lead), dan lama
@@ -540,7 +547,60 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
    terpisah dengan pembatas visual. Pemetaan aturan lama saat ini menaruh kategori `under`
    pada **Under perfome**; aturan klasifikasi belum menghasilkan kategori **Winning**, sehingga
    area itu tetap kosong sampai ambangnya ditentukan.
-## Konvensi desain halaman
+36. Tampilan data tab **Konten & klasifikasi** dirapikan: baris konten memakai dua lapis
+   (`.konten-baris-atas`: nama + badge status + tombol Catat; `.konten-baris-bawah`:
+   petugas/durasi + statistik `.konten-stat` untuk Lead, Paid, Catatan); kepala grup punya
+   subjudul `.konten-kepala-utama` dan bar progres `.konten-progres`. Baris klasifikasi
+   menampilkan tiga sel metrik `.klas-metrik-item` (CPA lead, Leads, Catatan) berisi nilai
+   dan label kelasnya, plus baris info paid/biaya/CPA paid; produk "Belum dinilai" memakai
+   `.klas-alasan`. Aturan penilaian dilipat dalam `<details class="klas-aturan">`.
+39. Kartu sebaran klasifikasi diberi warna per level lewat kelas `.perf-kartu.is-<kunci>`
+   (`--warna` di border atas dan label): hijau tua (banget), hijau zaitun (agak), kuning tua
+   (winning), oranye (under), merah (anggeran). Di halaman Performa, tombol **Kembali** pindah
+   ke kiri judul (`.top-judul`) dan tombol **Catat performa** (`#catatPerforma`) mengisi
+   posisi kanan `.top`; tombol ini membuka modal Catat performa dengan pilihan konten
+   (`#pilihKontenPerforma`, diisi `isiPilihanKontenPerforma()` dari `semuaKonten()`), lalu
+   `isiFormPerformaKonten()` memperbarui total, batas tanggal, dan nilai harian saat konten
+   diganti. Tombol dinonaktifkan saat data belum ada/gagal dimuat.
+41. Tab Petugas / Klasifikasi dipindah tepat di bawah judul halaman dan teks jumlah konten:
+   `#performaTabArea` (baris tab) berada sebelum `#performaIsi`; panel tab ada di
+   `#performaPanels` sesudah `#performaIsi`. `hr.perf-divider` dihapus. Keduanya
+   ditampilkan/disembunyikan bersama lewat `aturTabPerforma()`. Kartu klasifikasi
+   diperbesar (min-height 132px, padding 16px, nilai 30px, label 11px, satuan 11px,
+   gap 10px) agar mengisi tab Klasifikasi; ukuran mobile mengecil di `max-width: 520px`.
+40. Kartu klasifikasi diseragamkan: label `.perf-kartu-label` memakai `min-height: 2.6em`
+   agar nilai tiap kartu sejajar, dan `.perf-kartu-grid` diberi `margin-top: 18px` sebagai
+   jarak dari teks jumlah konten. Semua daftar kelompok klasifikasi di panel tab Klasifikasi
+   dihapus (`buatGrupKlasifikasi`, `buatBarisKlasifikasi`, `metrikKlasifikasi`,
+   `aturGulirKlasifikasi` beserta CSS `.klas-grup`/`.klas-daftar`/`.klas-metrik` dkk.).
+   Gantinya tiap kartu bisa di-hover/difokus (`tabIndex = 0`) dan menampilkan popup
+   `.perf-tip.klas-tip` berisi rincian produk kategori itu (pola `tampilkanTip`/
+   `sembunyikanTip`; wadah `.perf-kartu-grid` ikut diberi `.is-tip`). Panel tab Klasifikasi
+   kini hanya memuat ringkasan jumlah produk dan aturan penilaian.
+42. Area panel tab Klasifikasi diubah judulnya menjadi **Detail klasifikasi** dan memuat
+   6 tab (`.klas-tab`): **Belum dinilai** (paling awal, default `klasifikasiAktif = 'belum'`,
+   direset di `bukaPerforma()`) lalu 5 kategori `KATEGORI_WINNING`. Tiap tab menampilkan
+   tabel `.klas-tabel` dari `buatTabelKlasifikasi()`: untuk Belum dinilai kolom Produk,
+   Konten, Alasan; untuk kategori dinilai kolom Produk, Konten, CPA lead, Leads, Catatan,
+   Paid, Biaya, CPA paid (nilai + label kelas lewat `selKlasifikasi()`). Pemilihan tab
+   memanggil `pindahKlasifikasi()` yang merender ulang lewat `renderKlasifikasiPerforma()`.
+43. Tabel di Detail klasifikasi dibatasi 10 baris: `.klas-tabel-wrap.is-gulir` (bila
+   baris > 10) mendapat `overflow-y: auto`, kepala tabel sticky, dan tinggi maksimum
+   diukur `aturGulirTabelKlasifikasi()` dari baris ke-10 (dipanggil saat render, saat tab
+   Klasifikasi dibuka, dan saat resize). Kemampuan hover kartu klasifikasi dihapus:
+   `buatTipKlasifikasi()`, CSS `.klas-tip*`, `.perf-kartu:hover/:focus`, dan `.is-tip`
+   pada `.perf-kartu-grid` dibuang; popup `.perf-tip` kembali hanya untuk tracker petugas.
+38. Sebaran klasifikasi di atas tab diganti menjadi 5 kartu informasi sejajar
+   (`.perf-kartu-grid` + `.perf-kartu`: nama kategori, jumlah produk, persen). Daftar
+   **Belum dinilai** dibatasi 10 baris; bila lebih, `ul.klas-daftar.is-gulir` bisa digulir
+   dan tinggi maksimumnya diukur `aturGulirKlasifikasi()` (dipanggil saat render, saat tab
+   Klasifikasi dibuka, dan saat resize) plus catatan `.klas-gulir-info`.
+37. Tab kedua di area Performa kini hanya menampilkan **klasifikasi**: label tab menjadi
+   **Klasifikasi**, bagian "Rincian konten" (`#performaKonten`, `renderKontenPerforma()`,
+   `buatGrupKonten()`, `daftarKonten()`, `statKonten()`, `grupKontenBuka`) dihapus dari
+   markup dan script. Grafik di atas tab untuk tab ini memakai `renderGrafikKlasifikasi()`
+   (sebaran produk per kategori); `renderGrafikKonten()` dihapus. Aturan klasifikasi tidak
+   berubah; status centang/catat konten tetap lewat modal Catat yang dibuka dari halaman lain.## Konvensi desain halaman
 Minimalis monokrom: latar putih, teks `#111`, abu `#8a8a8a`/`#b3b3b3`, garis pemisah `#ececec`.
 Lebar konten maksimal 640px, aksen hitam untuk pill mendesak dan tombol utama.
 Warna di luar monokrom: chip status (kuning tua `Belum`, biru `Proses`, hijau `Sudah`) dan

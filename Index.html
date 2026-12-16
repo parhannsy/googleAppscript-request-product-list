@@ -605,6 +605,23 @@
 
     .btn-outline:hover { border-color: var(--ink); }
 
+    .btn-outline:disabled {
+      color: var(--faint);
+      border-color: var(--line);
+      cursor: default;
+    }
+
+    /* Tombol Kembali di kiri judul halaman */
+    .top-judul {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      min-width: 0;
+    }
+
+    .top-judul .perf-back { margin-top: 0; }
+
     .overlay {
       position: fixed;
       inset: 0;
@@ -1756,12 +1773,6 @@
       color: var(--muted);
     }
 
-    .perf-divider {
-      margin: 26px 0 0;
-      border: 0;
-      border-top: 1px solid var(--line);
-    }
-
     .perf-row + .perf-row {
       margin-top: 18px;
       padding-top: 18px;
@@ -2078,7 +2089,7 @@
       align-items: center;
       gap: 10px;
       width: 100%;
-      padding: 11px 12px;
+      padding: 12px 14px;
       background: transparent;
       border: 0;
       border-radius: 10px;
@@ -2107,8 +2118,15 @@
 
     .konten-grup.is-buka .konten-panah { transform: rotate(90deg); }
 
-    .konten-kepala-nama {
+    .konten-kepala-utama {
       flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .konten-kepala-nama {
       min-width: 0;
       font-size: 13px;
       font-weight: 500;
@@ -2118,14 +2136,30 @@
     }
 
     .konten-kepala-meta {
-      flex: 0 0 auto;
       font-size: 11px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
 
+    /* Bar tipis porsi konten selesai grup di kanan kepala */
+    .konten-progres {
+      flex: 0 0 auto;
+      width: 56px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .konten-progres-isi {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ink);
+    }
+
     .konten-isi {
-      padding: 4px 12px 12px;
+      padding: 2px 14px 12px;
       border-top: 1px solid var(--line);
       animation: naik-muncul .18s ease both;
     }
@@ -2133,7 +2167,7 @@
     .konten-isi.is-tutup { animation: pop-hilang .16s ease forwards; }
 
     .konten-bagian {
-      margin: 10px 0 2px;
+      margin: 10px 0 4px;
       font-size: 11px;
       color: var(--faint);
     }
@@ -2146,10 +2180,9 @@
 
     .konten-baris {
       display: flex;
-      align-items: baseline;
-      gap: 6px 10px;
-      flex-wrap: wrap;
-      padding: 7px 0;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 0;
       border-top: 1px solid var(--line);
       animation: naik-muncul .22s cubic-bezier(.2, .7, .3, 1) both;
       animation-delay: var(--tunda, 0ms);
@@ -2157,19 +2190,61 @@
 
     .konten-daftar .konten-baris:first-child { border-top: 0; }
 
+    .konten-baris-atas {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .konten-baris-nama {
-      flex: 1 1 170px;
+      flex: 1 1 auto;
       min-width: 0;
       font-size: 12px;
+      font-weight: 500;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
+    .konten-baris-bawah {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+    }
+
     .konten-baris-meta {
-      flex: 0 0 auto;
       font-size: 11px;
       color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Deretan statistik konten (lead, paid, catatan) */
+    .konten-statistik {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .konten-stat {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 2px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .konten-stat-label {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .konten-stat-nilai {
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
 
@@ -2256,20 +2331,117 @@
       outline-offset: 1px;
     }
 
-    .konten-baris-performa {
-      flex: 1 0 100%;
-      font-size: 11px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
     /* Modal catat performa konten */
+    .performa-mode-pilih { display: grid; gap: 10px; margin-top: 16px; }
+    .performa-mode { width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+    .performa-mode:hover { border-color: var(--ink); background: var(--soft); }
+    .performa-mode:active { transform: translateY(1px); }
+    .performa-mode:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .performa-mode-judul { display: block; font-size: 14px; font-weight: 550; }
+    .performa-mode-catatan { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .performa-masal-intro { margin: 8px 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .performa-masal-daftar { display: grid; gap: 10px; padding: 2px; }
+    .performa-masal-row { padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
+    .performa-masal-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .performa-masal-row-title { font-size: 11px; font-weight: 550; color: var(--muted); }
+    .performa-masal-hapus { padding: 3px 7px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
+    .performa-masal-hapus:hover { color: #b00020; }
+    .performa-masal-hapus:disabled { opacity: .35; cursor: default; }
+    .performa-masal-row .field { margin-top: 8px; }
+    .performa-masal-row .field input,
+    .performa-masal-row .field select { padding: 8px 9px; font-size: 12px; }
+    .performa-masal-medan { display: grid; grid-template-columns: 1fr; }
+    .performa-masal-angka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
+    .performa-masal-add { margin-top: 10px; padding: 6px 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+    .performa-masal-add:hover { text-decoration: underline; text-underline-offset: 3px; }
     .performa-konten-nama {
       margin: 6px 0 0;
       font-size: 12px;
       color: var(--muted);
       overflow-wrap: anywhere;
     }
+
+    /* Pemilih konten di modal Catat performa */
+    .performa-pilih { position: relative; margin-top: 6px; }
+    .performa-pilih-select { display: none !important; }
+    .performa-pilih-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .performa-pilih-btn:hover,
+    .performa-pilih-btn[aria-expanded="true"] { border-color: var(--ink); }
+    .performa-pilih-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .performa-pilih-btn-teks { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .performa-pilih-btn-teks.is-kosong { color: var(--faint); }
+    .performa-pilih-caret { flex: 0 0 auto; color: var(--muted); font-size: 11px; transition: transform .18s ease; }
+    .performa-pilih-btn[aria-expanded="true"] .performa-pilih-caret { transform: rotate(180deg); }
+    .performa-pilih-pop {
+      position: absolute;
+      z-index: 12;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      box-shadow: 0 16px 36px rgba(17, 17, 17, .14);
+      animation: pop-muncul .16s ease both;
+    }
+    .performa-pilih-cari-wrap { position: sticky; top: 0; z-index: 1; padding-bottom: 8px; background: #fff; }
+    .performa-pilih-cari {
+      display: block;
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      outline: none;
+      background: var(--soft);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+    }
+    .performa-pilih-cari:focus { border-color: var(--ink); background: #fff; }
+    .performa-pilih-list { display: grid; gap: 6px; max-height: 250px; overflow-y: auto; overscroll-behavior: contain; }
+    .performa-produk-grup { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; }
+    .performa-produk-kepala {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .performa-produk-kepala:hover,
+    .performa-produk-kepala[aria-expanded="true"] { background: var(--soft); }
+    .performa-produk-panah { flex: 0 0 auto; color: var(--muted); font-size: 11px; transition: transform .16s ease; }
+    .performa-produk-kepala[aria-expanded="true"] .performa-produk-panah { transform: rotate(90deg); }
+    .performa-produk-nama { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 550; }
+    .performa-produk-jumlah { flex: 0 0 auto; color: var(--muted); font-size: 10px; }
+    .performa-produk-isi { margin: 0; padding: 4px 7px 7px; border-top: 1px solid var(--line); list-style: none; }
+    .performa-produk-opsi { display: block; width: 100%; padding: 8px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+    .performa-produk-opsi:hover,
+    .performa-produk-opsi[aria-selected="true"] { background: var(--ink); color: #fff; }
+    .performa-pilih-kosong { margin: 9px 3px 3px; color: var(--muted); font-size: 12px; }
 
     .performa-konten-total {
       margin: 14px 0 0;
@@ -2284,120 +2456,210 @@
       color: var(--faint);
     }
 
-    /* ===== Klasifikasi di bawah daftar konten ===== */
+    /* Sebaran klasifikasi di tab Klasifikasi: 5 kartu informasi sejajar */
+    .perf-kartu-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 20px;
+    }
 
-    .klas-grup {
+    .perf-kartu {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      min-height: 132px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--warna, var(--line));
+      border-radius: 12px;
       animation: naik-muncul .28s cubic-bezier(.2, .7, .3, 1) both;
       animation-delay: var(--tunda, 0ms);
     }
 
-    .klas-grup {
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      margin-top: 10px;
-    }
+    /* Warna urut level: hijau (tertinggi) sampai merah (terendah) */
+    .perf-kartu.is-banget { --warna: #15803d; }
+    .perf-kartu.is-agak { --warna: #4d7c0f; }
+    .perf-kartu.is-winning { --warna: #a16207; }
+    .perf-kartu.is-under { --warna: #c2410c; }
+    .perf-kartu.is-anggeran { --warna: #b91c1c; }
 
-    .klas-grup.is-belum {
-      margin-top: 24px;
-      border-style: dashed;
-      background: #fafafa;
-    }
-
-    .klas-grup.is-belum .klas-kepala { border-bottom-style: dashed; }
-
-    .klas-kepala {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 0;
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--line);
+    .perf-kartu-label {
+      min-height: 2.6em; /* 2 baris tetap agar nilai tiap kartu sejajar */
       font-size: 11px;
-      font-weight: 500;
+      line-height: 1.3;
+      color: var(--warna, var(--muted));
       text-transform: uppercase;
       letter-spacing: .04em;
+      overflow-wrap: anywhere;
     }
 
-    .klas-jumlah {
-      font-weight: 400;
-      color: var(--faint);
-      letter-spacing: 0;
-      text-transform: none;
+    .perf-kartu-nilai {
+      font-size: 30px;
+      font-weight: 500;
+      line-height: 1.15;
       font-variant-numeric: tabular-nums;
     }
 
-    .klas-daftar {
-      list-style: none;
-      margin: 0;
-      padding: 0 12px;
-    }
-
-    .klas-baris {
-      display: flex;
-      align-items: baseline;
-      gap: 4px 10px;
-      flex-wrap: wrap;
-      padding: 8px 0;
-      border-top: 1px solid var(--line);
-      animation: naik-muncul .22s cubic-bezier(.2, .7, .3, 1) both;
-      animation-delay: var(--tunda, 0ms);
-    }
-
-    .klas-daftar .klas-baris:first-child { border-top: 0; }
-
-    .klas-nama {
-      flex: 1 1 180px;
-      min-width: 0;
-      font-size: 12px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .klas-meta {
-      flex: 0 0 auto;
+    .perf-kartu-satuan {
       font-size: 11px;
-      color: var(--muted);
+      color: var(--faint);
       font-variant-numeric: tabular-nums;
     }
 
-    .klas-tanda {
-      flex: 1 0 100%;
+    /* Tab detail klasifikasi dan tabel produk per kategori */
+    .klas-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      align-items: flex-end;
+      gap: 2px;
+      margin-top: 4px;
+      border-bottom: 1px solid var(--line);
     }
 
-    .klas-badge {
-      padding: 2px 7px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      font-size: 10px;
+    .klas-tab {
+      position: relative;
+      margin-bottom: -1px;
+      padding: 7px 10px 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
       color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .klas-tab:hover { color: var(--ink); }
+
+    .klas-tab:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+    }
+
+    .klas-tab.is-aktif {
+      color: var(--ink);
+      background: #fff;
+      border-color: var(--line);
+    }
+
+    .klas-tab-count {
+      margin-left: 4px;
+      color: var(--faint);
+      font-size: 10px;
       font-variant-numeric: tabular-nums;
     }
 
-    .klas-badge.is-skor {
-      border-color: var(--ink);
-      color: var(--ink);
+    .klas-panel { padding-top: 14px; }
+
+    .klas-tabel-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    /* Tabel panjang: 10 baris terlihat, sisanya digulir; kepala tetap di atas */
+    .klas-tabel-wrap.is-gulir {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+
+    .klas-tabel-wrap.is-gulir th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .klas-tabel {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .klas-tabel th {
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      background: #fafafa;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .klas-tabel td {
+      padding: 9px 12px;
+      vertical-align: top;
+      border-top: 1px solid var(--line);
+    }
+
+    .klas-tabel tbody tr:first-child td { border-top: 0; }
+
+    .klas-nama-produk {
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .klas-sel-nilai { display: block; }
+
+    .klas-sel-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--faint);
     }
 
     .klas-kosong {
       margin: 0;
-      padding: 10px 12px;
-      font-size: 11px;
+      padding: 16px;
+      font-size: 12px;
       color: var(--faint);
     }
 
+    /* Aturan penilaian dilipat agar panel tetap ringkas */
+    .klas-aturan {
+      margin-top: 16px;
+      border-top: 1px solid var(--line);
+      padding-top: 4px;
+    }
+
+    .klas-aturan summary {
+      padding: 6px 0;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .klas-aturan summary:hover { color: var(--ink); }
+
+    .klas-aturan summary:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
     .klas-catatan {
-      margin: 10px 0 0;
+      margin: 4px 0 0;
       font-size: 11px;
       line-height: 1.6;
       color: var(--faint);
     }
 
     @media (max-width: 520px) {
+      .perf-kartu-grid { gap: 7px; margin-top: 16px; }
+      .perf-kartu { min-height: 104px; padding: 10px 8px; gap: 3px; }
+      .perf-kartu-label { font-size: 9px; letter-spacing: .02em; }
+      .perf-kartu-nilai { font-size: 21px; }
+      .perf-kartu-satuan { font-size: 9px; }
       .perf-tip { grid-template-columns: 1fr; }
       .perf-pie-area { gap: 20px; }
       .perf-pie-legenda { width: 100%; }
@@ -2511,7 +2773,6 @@
       z-index: 3;
     }
 
-    .perf-divider { animation: redup-muncul .3s ease both; }
 
     /* Modal, popover, dan menu */
     .overlay { animation: redup-muncul .16s ease both; }
@@ -2655,46 +2916,39 @@
 
     <section id="performa" hidden>
       <div class="top">
-        <h1>Performa</h1>
-        <button type="button" class="btn-outline perf-back" id="tutupPerforma">&larr; Kembali</button>
+        <div class="top-judul">
+          <button type="button" class="btn-outline perf-back" id="tutupPerforma">&larr; Kembali</button>
+          <h1>Performa</h1>
+        </div>
+        <button type="button" class="btn-outline" id="catatPerforma">Catat performa</button>
       </div>
       <p class="count" id="performaCount"></p>
-      <div id="performaIsi"></div>
 
-        <!-- Grafik, lalu tab Petugas / Konten & klasifikasi -->
+      <!-- Tab Petugas / Klasifikasi tepat di bawah judul -->
       <div id="performaTabArea" hidden>
-        <hr class="perf-divider">
-
         <div class="perf-tabs" role="tablist" aria-label="Bagian performa">
           <button type="button" class="perf-tab is-aktif" id="tabPetugas" role="tab"
             aria-selected="true" aria-controls="panelPetugas">Petugas</button>
           <button type="button" class="perf-tab" id="tabKonten" role="tab"
-            aria-selected="false" aria-controls="panelKonten">Konten &amp; klasifikasi</button>
+            aria-selected="false" aria-controls="panelKonten">Klasifikasi</button>
         </div>
+      </div>
 
+      <div id="performaIsi"></div>
+
+      <div id="performaPanels" hidden>
         <div class="perf-panels">
           <section class="perf-panel" id="panelPetugas" role="tabpanel" aria-labelledby="tabPetugas">
             <div id="performaDetail"></div>
           </section>
 
           <section class="perf-panel" id="panelKonten" role="tabpanel" aria-labelledby="tabKonten" hidden>
-            <section class="perf-subsection" aria-labelledby="judulRincianKonten">
-              <header class="perf-subsection-head">
-                <div>
-                  <h2 class="perf-subsection-title" id="judulRincianKonten">Rincian konten</h2>
-                  <p class="perf-subsection-note">Progres dan catatan performa per produk.</p>
-                </div>
-                <span class="perf-subsection-index">01 / 02</span>
-              </header>
-              <div id="performaKonten"></div>
-            </section>
             <section class="perf-subsection" aria-labelledby="judulKlasifikasi">
               <header class="perf-subsection-head">
                 <div>
-                  <h2 class="perf-subsection-title" id="judulKlasifikasi">Klasifikasi produk</h2>
-                  <p class="perf-subsection-note">Penilaian berdasarkan akumulasi seluruh konten produk.</p>
+                  <h2 class="perf-subsection-title" id="judulKlasifikasi">Detail klasifikasi</h2>
+                  <p class="perf-subsection-note">Pilih tab untuk melihat daftar produk tiap klasifikasi.</p>
                 </div>
-                <span class="perf-subsection-index">02 / 02</span>
               </header>
               <div id="performaKlasifikasi"></div>
             </section>
@@ -2821,9 +3075,39 @@
           <button type="button" class="icon-btn" id="closePerformaKonten" aria-label="Tutup">&times;</button>
         </div>
 
-        <p class="performa-konten-nama" id="performaKontenNama"></p>
+        <div class="performa-mode-pilih" id="pilihModePerforma">
+          <button type="button" class="performa-mode" id="pilihModeCatatPerforma">
+            <span class="performa-mode-judul">Catat performa</span>
+            <span class="performa-mode-catatan">Catat data harian untuk satu konten.</span>
+          </button>
+          <button type="button" class="performa-mode" id="pilihModeCatatMasal">
+            <span class="performa-mode-judul">Catat masal</span>
+            <span class="performa-mode-catatan">Catat beberapa konten dan tanggal, satu pasangan per baris.</span>
+          </button>
+        </div>
+        <p class="performa-konten-nama" id="performaKontenNama" hidden></p>
 
-        <form id="formPerformaKonten" autocomplete="off">
+        <form id="formPerformaKonten" autocomplete="off" hidden>
+          <label class="field" id="labelPilihKontenPerforma">Konten
+            <div class="performa-pilih" id="performaPilihKonten">
+              <button type="button" class="performa-pilih-btn" id="performaPilihKontenBtn"
+                aria-expanded="false" aria-controls="performaPilihKontenPop">
+                <span class="performa-pilih-btn-teks is-kosong" id="performaPilihKontenNilai">Pilih konten…</span>
+                <span class="performa-pilih-caret" aria-hidden="true">⌄</span>
+              </button>
+              <div class="performa-pilih-pop" id="performaPilihKontenPop" hidden>
+                <div class="performa-pilih-cari-wrap">
+                  <input type="search" class="performa-pilih-cari" id="cariKontenPerforma"
+                    placeholder="Cari produk atau konten…" aria-label="Cari produk atau konten">
+                </div>
+                <div class="performa-pilih-list" id="daftarPilihanKontenPerforma" role="listbox"
+                  aria-label="Produk dan konten"></div>
+                <p class="performa-pilih-kosong" id="pilihanKontenKosong" hidden>Tidak ada produk atau konten yang cocok.</p>
+              </div>
+              <select id="pilihKontenPerforma" name="konten" class="performa-pilih-select" tabindex="-1" aria-hidden="true"></select>
+            </div>
+          </label>
+
           <label class="field">Tanggal catatan
             <input type="date" name="tanggal" id="tanggalHarian" required>
           </label>
@@ -2848,8 +3132,21 @@
           <p class="form-error" id="performaKontenError" hidden></p>
 
           <div class="modal-actions">
+            <button type="button" class="btn-ghost" id="kembaliModePerforma">Kembali</button>
             <button type="button" class="btn-ghost" id="cancelPerformaKonten">Batal</button>
             <button type="submit" class="btn-primary" id="submitPerformaKonten">Simpan</button>
+          </div>
+        </form>
+
+        <form id="formPerformaMasal" autocomplete="off" hidden>
+          <p class="performa-masal-intro">Tambahkan satu baris untuk setiap pasangan konten dan tanggal. Nilai lead, paid, dan biaya adalah tambahan untuk tanggal tersebut.</p>
+          <div class="performa-masal-daftar" id="daftarBarisPerformaMasal"></div>
+          <button type="button" class="performa-masal-add" id="tambahBarisPerformaMasal">+ Tambah baris catatan</button>
+          <p class="form-error" id="performaMasalError" hidden></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" id="kembaliModeMasal">Kembali</button>
+            <button type="button" class="btn-ghost" id="batalModeMasal">Batal</button>
+            <button type="submit" class="btn-primary" id="simpanMasal">Simpan semua</button>
           </div>
         </form>
       </div>
@@ -4301,13 +4598,20 @@
       var performaCount = document.getElementById('performaCount');
       var performaIsi = document.getElementById('performaIsi');
       var performaTabArea = document.getElementById('performaTabArea');
+      var performaPanels = document.getElementById('performaPanels');
       var performaDetail = document.getElementById('performaDetail');
-      var performaKonten = document.getElementById('performaKonten');
       var performaKlasifikasi = document.getElementById('performaKlasifikasi');
       var panelPetugas = document.getElementById('panelPetugas');
       var panelKonten = document.getElementById('panelKonten');
       var tabPetugas = document.getElementById('tabPetugas');
       var tabKonten = document.getElementById('tabKonten');
+      var tombolCatatPerforma = document.getElementById('catatPerforma');
+
+      // Tampilkan/sembunyikan tab dan panel performa bersamaan
+      function aturTabPerforma(tampil) {
+        performaTabArea.hidden = !tampil;
+        performaPanels.hidden = !tampil;
+      }
 
       // Angka konten dari teks jumlah ("3 video" -> 3, "1.000" -> 1000),
       // sama dengan angkaDariTeks() di server.
@@ -4344,6 +4648,7 @@
               nama: String(konten.nama || '').trim(),
               status: statusValue(konten.status),
               petugas: String(konten.petugas || item.handleBy || '').trim(),
+              mulai: konten.mulai || null,
               lead: typeof konten.lead === 'number' ? konten.lead : angkaKonten(konten.lead),
               paid: typeof konten.paid === 'number' ? konten.paid : angkaKonten(konten.paid),
               biaya: typeof konten.biaya === 'number' ? konten.biaya : angkaKonten(konten.biaya),
@@ -4609,12 +4914,12 @@
         return WARNA_PETUGAS[kunci] || '#7a7a7a';
       }
 
-      // Grafik mengikuti tab aktif: pie petugas atau top 5 konten.
+      // Grafik mengikuti tab aktif: pie petugas atau sebaran klasifikasi.
       function renderGrafikPerforma(konten) {
         performaIsi.innerHTML = '';
 
         if (tabPerformaAktif === 'konten') {
-          renderGrafikKonten(konten);
+          renderGrafikKlasifikasi();
           return;
         }
 
@@ -4688,64 +4993,6 @@
         );
       }
 
-      // Top 5 konten: lead terbanyak, lalu waktu pengerjaan paling singkat.
-      function renderGrafikKonten(konten) {
-        var daftar = konten.filter(function (k) {
-          return k.status === 'sudah' && k.lead > 0;
-        });
-
-        if (!daftar.length) {
-          var kosong = el('div', 'perf-kosong');
-          kosong.appendChild(el('p', 'perf-kosong-judul', 'Peringkat konten belum tersedia'));
-          kosong.appendChild(el('p', 'perf-kosong-teks',
-            'Isi kolom lead (I) pada sheet dataKonten untuk melihat 5 konten dengan lead terbanyak.'));
-          performaIsi.appendChild(kosong);
-          return;
-        }
-
-        daftar.sort(function (a, b) {
-          if (b.lead !== a.lead) return b.lead - a.lead;
-          var durasiA = a.durasi === null ? Infinity : a.durasi;
-          var durasiB = b.durasi === null ? Infinity : b.durasi;
-          if (durasiA !== durasiB) return durasiA < durasiB ? -1 : 1;
-          return a.nama.localeCompare(b.nama);
-        });
-
-        var top = daftar.slice(0, 5);
-        var puncak = top[0].lead;
-        var grafik = el('div', 'perf-top');
-
-        top.forEach(function (k, i) {
-          var baris = el('div', 'perf-top-baris');
-          baris.style.setProperty('--tunda', i * 40 + 'ms');
-
-          var kepala = el('div', 'perf-top-kepala');
-          var nama = el('span', 'perf-top-nama', k.nama || k.id);
-          nama.title = nama.textContent;
-          kepala.appendChild(nama);
-          kepala.appendChild(el('span', 'perf-top-nilai', k.lead + ' lead'));
-          baris.appendChild(kepala);
-
-          var jalur = el('div', 'perf-top-track');
-          var batang = el('div', 'perf-top-bar');
-          batang.style.width = Math.max(4, Math.round((k.lead / puncak) * 100)) + '%';
-          jalur.appendChild(batang);
-          baris.appendChild(jalur);
-
-          var meta = [k.produk];
-          if (k.petugas) meta.push(k.petugas);
-          if (k.durasi !== null) meta.push(durasiTeks(k.durasi));
-          baris.appendChild(el('p', 'perf-top-meta', meta.join(' \u00B7 ')));
-
-          grafik.appendChild(baris);
-        });
-
-        performaIsi.appendChild(grafik);
-        performaIsi.appendChild(
-          el('p', 'perf-legend', '5 konten dengan lead terbanyak, diurutkan waktu pengerjaan tercepat')
-        );
-      }
-
       // Sebaran produk per kategori (grafik tab Klasifikasi).
       function renderGrafikKlasifikasi() {
         var hasil = produkKlasifikasi().filter(function (p) { return p.hasil.dinilai; });
@@ -4761,33 +5008,22 @@
 
         var peta = {};
         hasil.forEach(function (p) {
-          peta[p.hasil.kategori.kunci] = (peta[p.hasil.kategori.kunci] || 0) + 1;
+          var kunci = p.hasil.kategori.kunci;
+          if (!peta[kunci]) peta[kunci] = [];
+          peta[kunci].push(p);
         });
 
-        var puncak = 0;
-        KATEGORI_WINNING.forEach(function (kategori) {
-          puncak = Math.max(puncak, peta[kategori.kunci] || 0);
-        });
-
-        var grafik = el('div', 'perf-top');
+        // 5 kartu informasi sejajar: satu kartu per kategori.
+        var grafik = el('div', 'perf-kartu-grid');
         KATEGORI_WINNING.forEach(function (kategori, i) {
-          var jumlah = peta[kategori.kunci] || 0;
+          var jumlah = (peta[kategori.kunci] || []).length;
 
-          var baris = el('div', 'perf-top-baris');
-          baris.style.setProperty('--tunda', i * 40 + 'ms');
-
-          var kepala = el('div', 'perf-top-kepala');
-          kepala.appendChild(el('span', 'perf-top-nama', kategori.label));
-          kepala.appendChild(el('span', 'perf-top-nilai', jumlah + ' produk'));
-          baris.appendChild(kepala);
-
-          var jalur = el('div', 'perf-top-track');
-          var batang = el('div', 'perf-top-bar');
-          batang.style.width = jumlah ? Math.max(4, Math.round((jumlah / puncak) * 100)) + '%' : '0%';
-          jalur.appendChild(batang);
-          baris.appendChild(jalur);
-
-          grafik.appendChild(baris);
+          var kartu = el('div', 'perf-kartu is-' + kategori.kunci);
+          kartu.style.setProperty('--tunda', i * 40 + 'ms');
+          kartu.appendChild(el('span', 'perf-kartu-label', kategori.label));
+          kartu.appendChild(el('span', 'perf-kartu-nilai', String(jumlah)));
+          kartu.appendChild(el('span', 'perf-kartu-satuan', 'produk \u00B7 ' + persen(jumlah, hasil.length)));
+          grafik.appendChild(kartu);
         });
 
         performaIsi.appendChild(grafik);
@@ -4796,146 +5032,16 @@
         );
       }
 
-      // Produk yang sedang dibuka, diingat antar render (kunci = nama produk).
-      var grupKontenBuka = {};
+      // Tab detail klasifikasi: 6 tab (Belum dinilai + 5 kategori), masing-masing
+      // menampilkan tabel produk kategori itu. Belum dinilai terpilih pertama.
+      var klasifikasiAktif = 'belum';
 
-      // Satu baris konten: nama, petugas + waktu + lead, lalu status.
-      function daftarKonten(daftar) {
-        var ul = el('ul', 'konten-daftar');
-
-        daftar.forEach(function (konten, i) {
-          var li = el('li', 'konten-baris');
-          li.style.setProperty('--tunda', Math.min(i, 10) * 24 + 'ms');
-
-          var nama = el('span', 'konten-baris-nama', String(konten.nama || konten.id || '').trim());
-          nama.title = nama.textContent;
-          li.appendChild(nama);
-
-          var meta = [];
-          if (konten.petugas) meta.push(String(konten.petugas).trim());
-          var durasi = durasiKonten(konten);
-          if (statusValue(konten.status) === 'sudah' && durasi !== null) meta.push(durasiTeks(durasi));
-          if (meta.length) li.appendChild(el('span', 'konten-baris-meta', meta.join(' \u00B7 ')));
-
-          var status = statusValue(konten.status);
-          li.appendChild(el('span', 'konten-badge is-' + status,
-            status === 'sudah' ? 'Sudah' : status === 'proses' ? 'Proses' : 'Belum'));
-
-          var catat = el('button', 'konten-catat', 'Catat');
-          catat.type = 'button';
-          catat.setAttribute('aria-label', 'Catat performa ' + (konten.nama || 'konten ini'));
-          catat.addEventListener('click', function () { bukaPerformaKontenModal(konten); });
-          li.appendChild(catat);
-
-          // Lead dan paid kumulatif + rentang hari catatan konten
-          var lead = typeof konten.lead === 'number' ? konten.lead : angkaKonten(konten.lead);
-          var paid = typeof konten.paid === 'number' ? konten.paid : angkaKonten(konten.paid);
-          var performa = [];
-          if (lead) performa.push(lead + ' lead');
-          if (paid) performa.push(paid + ' paid');
-          var hari = rentangCatatan(konten.tayang, konten.terakhir);
-          if (hari !== null) performa.push('catatan ' + hari + ' hari');
-          if (performa.length) {
-            li.appendChild(el('span', 'konten-baris-performa', performa.join(' \u00B7 ')));
-          }
-
-          ul.appendChild(li);
-        });
-
-        return ul;
+      function pindahKlasifikasi(kunci) {
+        if (klasifikasiAktif === kunci) return;
+        klasifikasiAktif = kunci;
+        renderKlasifikasiPerforma();
       }
 
-      // Satu grup produk: daftar permintaan utamanya, plus area khusus
-      // berisi konten dari permintaan berulang.
-      function buatGrupKonten(grup, i) {
-        var buka = !!grupKontenBuka[grup.kunci];
-        var idIsi = 'kontenIsi' + i;
-
-        var blok = el('div', 'konten-grup' + (buka ? ' is-buka' : ''));
-
-        var kepala = el('button', 'konten-kepala');
-        kepala.type = 'button';
-        kepala.setAttribute('aria-expanded', buka ? 'true' : 'false');
-        kepala.setAttribute('aria-controls', idIsi);
-        kepala.appendChild(el('span', 'konten-panah', '\u203A'));
-        kepala.appendChild(el('span', 'konten-kepala-nama', grup.nama));
-
-        var meta = grup.total + ' konten \u00B7 ' + grup.selesai + ' selesai';
-        if (grup.permintaan.length > 1) meta += ' \u00B7 ' + grup.permintaan.length + ' permintaan';
-        kepala.appendChild(el('span', 'konten-kepala-meta', meta));
-
-        var isi = el('div', 'konten-isi');
-        isi.id = idIsi;
-        isi.hidden = !buka;
-
-        if (grup.ulang.length) {
-          isi.appendChild(el('p', 'konten-bagian',
-            'Permintaan utama \u00B7 ' + (grup.utama.tanggal || 'tanpa tanggal')));
-        }
-        isi.appendChild(daftarKonten(grup.utama.konten));
-
-        if (grup.ulang.length) {
-          var area = el('div', 'konten-ulang');
-
-          var judul = el('p', 'konten-ulang-judul');
-          judul.appendChild(el('span', null, 'Permintaan berulang'));
-          judul.appendChild(el('span', 'konten-ulang-jumlah', grup.ulang.length + ' permintaan'));
-          area.appendChild(judul);
-
-          grup.ulang.forEach(function (permintaan) {
-            var sub = el('div', 'konten-ulang-grup');
-
-            var metaUlang = el('p', 'konten-ulang-meta');
-            metaUlang.appendChild(el('span', null, permintaan.tanggal || 'Tanpa tanggal'));
-            metaUlang.appendChild(el('span', 'konten-ulang-jumlah', permintaan.konten.length + ' konten'));
-            sub.appendChild(metaUlang);
-
-            sub.appendChild(daftarKonten(permintaan.konten));
-            area.appendChild(sub);
-          });
-
-          isi.appendChild(area);
-        }
-
-        kepala.addEventListener('click', function () {
-          var dibuka = isi.hidden;
-          if (dibuka) bukaSegera(isi);
-          else tutupBeranimasi(isi, 'is-tutup', 160);
-          kepala.setAttribute('aria-expanded', dibuka ? 'true' : 'false');
-          blok.classList.toggle('is-buka', dibuka);
-          grupKontenBuka[grup.kunci] = dibuka;
-        });
-
-        blok.appendChild(kepala);
-        blok.appendChild(isi);
-        return blok;
-      }
-
-      // Daftar konten expandable per produk untuk panel tab Konten.
-      function renderKontenPerforma() {
-        performaKonten.innerHTML = '';
-
-        var grup = kelompokKonten();
-        if (!grup.length) {
-          performaKonten.appendChild(
-            el('div', 'state', 'Belum ada konten pada sheet dataKonten.')
-          );
-          return;
-        }
-
-        var total = grup.reduce(function (jumlah, g) { return jumlah + g.total; }, 0);
-        var selesai = grup.reduce(function (jumlah, g) { return jumlah + g.selesai; }, 0);
-        performaKonten.appendChild(el('p', 'konten-ringkas',
-          total + ' konten dari ' + grup.length + ' produk \u00B7 ' + selesai + ' sudah selesai'));
-
-        grup.forEach(function (g, i) {
-          var blok = buatGrupKonten(g, i);
-          blok.style.setProperty('--tunda', Math.min(i, 8) * 32 + 'ms');
-          performaKonten.appendChild(blok);
-        });
-      }
-
-      // Panel tab Klasifikasi: produk dikelompokkan per kategori.
       function renderKlasifikasiPerforma() {
         performaKlasifikasi.innerHTML = '';
 
@@ -4947,27 +5053,49 @@
           return;
         }
 
-        var dinilai = produk.filter(function (p) { return p.hasil.dinilai; });
-        var belum = produk.filter(function (p) { return !p.hasil.dinilai; });
-
-        performaKlasifikasi.appendChild(el('p', 'konten-ringkas',
-          dinilai.length + ' produk dinilai dari ' + produk.length + ' produk' +
-          (belum.length ? ' \u00B7 ' + belum.length + ' belum bisa dinilai' : '')));
-
-        KATEGORI_WINNING.forEach(function (kategori) {
-          var isi = dinilai.filter(function (p) { return p.hasil.kategori.kunci === kategori.kunci; });
-          var blok = buatGrupKlasifikasi(kategori.label, isi, false);
-          blok.style.setProperty('--tunda', KATEGORI_WINNING.indexOf(kategori) * 45 + 'ms');
-          performaKlasifikasi.appendChild(blok);
+        var daftarTab = [{ kunci: 'belum', label: 'Belum dinilai' }].concat(KATEGORI_WINNING);
+        var grup = {};
+        daftarTab.forEach(function (k) {
+          grup[k.kunci] = k.kunci === 'belum'
+            ? produk.filter(function (p) { return !p.hasil.dinilai; })
+            : produk.filter(function (p) {
+                return p.hasil.dinilai && p.hasil.kategori.kunci === k.kunci;
+              });
         });
 
-        if (belum.length) {
-          var blokBelum = buatGrupKlasifikasi('Belum dinilai', belum, true);
-          blokBelum.style.setProperty('--tunda', KATEGORI_WINNING.length * 45 + 'ms');
-          performaKlasifikasi.appendChild(blokBelum);
-        }
+        if (!grup[klasifikasiAktif]) klasifikasiAktif = 'belum';
 
-        performaKlasifikasi.appendChild(el('p', 'klas-catatan',
+        var tabs = el('div', 'klas-tabs');
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', 'Detail klasifikasi');
+
+        daftarTab.forEach(function (k) {
+          var aktif = k.kunci === klasifikasiAktif;
+          var tombol = el('button', 'klas-tab' + (aktif ? ' is-aktif' : ''));
+          tombol.type = 'button';
+          tombol.id = 'klasTab-' + k.kunci;
+          tombol.setAttribute('role', 'tab');
+          tombol.setAttribute('aria-selected', aktif ? 'true' : 'false');
+          tombol.setAttribute('aria-controls', 'klasPanel');
+          tombol.appendChild(el('span', null, k.label));
+          tombol.appendChild(el('span', 'klas-tab-count', String(grup[k.kunci].length)));
+          tombol.addEventListener('click', function () { pindahKlasifikasi(k.kunci); });
+          tabs.appendChild(tombol);
+        });
+
+        var panel = el('div', 'klas-panel');
+        panel.id = 'klasPanel';
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', 'klasTab-' + klasifikasiAktif);
+        panel.appendChild(buatTabelKlasifikasi(klasifikasiAktif, grup[klasifikasiAktif]));
+
+        performaKlasifikasi.appendChild(tabs);
+        performaKlasifikasi.appendChild(panel);
+
+        // Aturan penilaian dilipat agar panel tetap ringkas
+        var aturan = el('details', 'klas-aturan');
+        aturan.appendChild(el('summary', null, 'Aturan penilaian'));
+        aturan.appendChild(el('p', 'klas-catatan',
           'Penilaian ketat per produk (akumulasi seluruh konten): Winning banget = CPA lead ' +
           '<50rb, leads >400, rentang catatan >1 bulan. Agak winning = CPA lead 50-55rb, leads ' +
           '200-400, rentang catatan 1 bulan. Under winning = CPA lead 55-59rb, leads 150-200, ' +
@@ -4976,61 +5104,86 @@
           'hanya rentang catatan: lebih cepat dari target tingkat itu naik satu tingkat (maks ' +
           'Winning banget), lebih lambat = Anggeran. CPA = total biaya ÷ total lead; CPA paid ' +
           'ditampilkan sebagai informasi, bukan acuan.'));
+        performaKlasifikasi.appendChild(aturan);
+        aturGulirTabelKlasifikasi();
       }
 
-      function buatGrupKlasifikasi(judul, daftar, belum) {
-        var blok = el('div', 'klas-grup' + (belum ? ' is-belum' : ''));
-
-        var kepala = el('p', 'klas-kepala');
-        kepala.appendChild(el('span', null, judul));
-        kepala.appendChild(el('span', 'klas-jumlah', daftar.length + ' produk'));
-        blok.appendChild(kepala);
-
-        if (!daftar.length) {
-          blok.appendChild(el('p', 'klas-kosong',
-            belum ? 'Semua produk sudah bisa dinilai.' : 'Belum ada produk di kategori ini.'));
-          return blok;
-        }
-
-        var ul = el('ul', 'klas-daftar');
-        daftar.forEach(function (produk, i) {
-          var baris = buatBarisKlasifikasi(produk);
-          baris.style.setProperty('--tunda', Math.min(i, 10) * 24 + 'ms');
-          ul.appendChild(baris);
+      // Tabel detail klasifikasi menampilkan maksimal 10 baris; sisanya digulir.
+      function aturGulirTabelKlasifikasi() {
+        var daftar = performaKlasifikasi.querySelectorAll('.klas-tabel-wrap.is-gulir');
+        Array.prototype.forEach.call(daftar, function (bungkus) {
+          bungkus.style.maxHeight = '';
+          bungkus.scrollTop = 0;
+          if (!bungkus.offsetHeight) return; // panel belum tampil, ukur saat tab dibuka
+          var baris = bungkus.querySelectorAll('tbody tr');
+          if (baris.length <= 10) return;
+          var kesepuluh = baris[9];
+          // Ruang scrollbar horizontal (bila tabel lebih lebar dari wadah) ikut dihitung
+          var scrollX = Math.max(0, bungkus.offsetHeight - bungkus.clientHeight - 2);
+          var tinggi = kesepuluh.getBoundingClientRect().bottom -
+            bungkus.getBoundingClientRect().top + 1 + scrollX;
+          bungkus.style.maxHeight = Math.ceil(tinggi) + 'px';
         });
-        blok.appendChild(ul);
-        return blok;
       }
 
-      function buatBarisKlasifikasi(produk) {
-        var hasil = produk.hasil;
-        var li = el('li', 'klas-baris');
-
-        var nama = el('span', 'klas-nama', produk.nama);
-        nama.title = nama.textContent;
-        li.appendChild(nama);
-
-        var meta = [produk.konten + ' konten'];
-        if (hasil.dinilai) {
-          meta.push('CPA lead ' + formatRupiah(hasil.cpa));
-          if (hasil.cpaPaid !== null) meta.push('CPA paid ' + formatRupiah(hasil.cpaPaid));
-          meta.push(produk.lead + ' lead');
-          meta.push(produk.paid + ' paid');
-          meta.push('biaya ' + formatRupiah(produk.biaya));
-          meta.push('catatan ' + hasil.hari + ' hari');
-        } else {
-          meta.push(hasil.alasan);
+      // Tabel daftar produk untuk satu tab klasifikasi
+      function buatTabelKlasifikasi(kunci, daftar) {
+        var bungkus = el('div', 'klas-tabel-wrap' + (daftar.length > 10 ? ' is-gulir' : ''));
+        if (!daftar.length) {
+          bungkus.appendChild(el('p', 'klas-kosong', 'Belum ada produk di kategori ini.'));
+          return bungkus;
         }
-        li.appendChild(el('span', 'klas-meta', meta.join(' \u00B7 ')));
 
-        var tanda = el('span', 'klas-tanda');
-        if (hasil.dinilai) {
-          tanda.appendChild(el('span', 'klas-badge', hasil.cpaKelas.label));
-          tanda.appendChild(el('span', 'klas-badge', hasil.leadsKelas.label));
-          tanda.appendChild(el('span', 'klas-badge', hasil.sustainKelas.label));
-        }
-        li.appendChild(tanda);
-        return li;
+        var tabel = el('table', 'klas-tabel');
+        var kepala = el('thead');
+        var barisKepala = el('tr');
+        var judul = kunci === 'belum'
+          ? ['Produk', 'Konten', 'Alasan belum dinilai']
+          : ['Produk', 'Konten', 'CPA lead', 'Leads', 'Catatan', 'Paid', 'Biaya', 'CPA paid'];
+        judul.forEach(function (teks) {
+          var th = el('th', null, teks);
+          th.scope = 'col';
+          barisKepala.appendChild(th);
+        });
+        kepala.appendChild(barisKepala);
+        tabel.appendChild(kepala);
+
+        var isi = el('tbody');
+        daftar.forEach(function (produk) {
+          var hasil = produk.hasil;
+          var baris = el('tr');
+
+          var tdNama = el('td');
+          var nama = el('span', 'klas-nama-produk', produk.nama);
+          nama.title = produk.nama;
+          tdNama.appendChild(nama);
+          baris.appendChild(tdNama);
+
+          baris.appendChild(el('td', null, String(produk.konten)));
+
+          if (kunci === 'belum') {
+            baris.appendChild(el('td', null, hasil.alasan));
+          } else {
+            baris.appendChild(selKlasifikasi(formatRupiah(hasil.cpa), hasil.cpaKelas.label));
+            baris.appendChild(selKlasifikasi(String(produk.lead), hasil.leadsKelas.label));
+            baris.appendChild(selKlasifikasi(hasil.hari + ' hari', hasil.sustainKelas.label));
+            baris.appendChild(el('td', null, String(produk.paid)));
+            baris.appendChild(el('td', null, formatRupiah(produk.biaya)));
+            baris.appendChild(el('td', null,
+              hasil.cpaPaid !== null ? formatRupiah(hasil.cpaPaid) : '\u2014'));
+          }
+          isi.appendChild(baris);
+        });
+        tabel.appendChild(isi);
+        bungkus.appendChild(tabel);
+        return bungkus;
+      }
+
+      function selKlasifikasi(nilai, sub) {
+        var td = el('td');
+        td.appendChild(el('span', 'klas-sel-nilai', nilai));
+        td.appendChild(el('span', 'klas-sel-sub', sub));
+        return td;
       }
 
       // ===== Catat performa iklan konten (lead, paid, biaya, tanggal tayang) =====
@@ -5038,6 +5191,12 @@
       var overlayPerformaKonten = document.getElementById('overlayPerformaKonten');
       var formPerformaKonten = document.getElementById('formPerformaKonten');
       var performaKontenNama = document.getElementById('performaKontenNama');
+      var pilihModePerforma = document.getElementById('pilihModePerforma');
+      var performaKontenTitle = document.getElementById('performaKontenTitle');
+      var formPerformaMasal = document.getElementById('formPerformaMasal');
+      var daftarBarisPerformaMasal = document.getElementById('daftarBarisPerformaMasal');
+      var performaMasalError = document.getElementById('performaMasalError');
+      var simpanMasal = document.getElementById('simpanMasal');
       var tanggalHarian = document.getElementById('tanggalHarian');
       var leadHarian = document.getElementById('leadHarian');
       var paidHarian = document.getElementById('paidHarian');
@@ -5046,7 +5205,15 @@
       var totalKontenInfo = document.getElementById('totalKontenInfo');
       var performaKontenError = document.getElementById('performaKontenError');
       var submitPerformaKonten = document.getElementById('submitPerformaKonten');
+      var pilihKontenPerforma = document.getElementById('pilihKontenPerforma');
+      var performaPilihKontenBtn = document.getElementById('performaPilihKontenBtn');
+      var performaPilihKontenNilai = document.getElementById('performaPilihKontenNilai');
+      var performaPilihKontenPop = document.getElementById('performaPilihKontenPop');
+      var cariKontenPerforma = document.getElementById('cariKontenPerforma');
+      var daftarPilihanKontenPerforma = document.getElementById('daftarPilihanKontenPerforma');
+      var pilihanKontenKosong = document.getElementById('pilihanKontenKosong');
       var kontenPerformaAktif = null;
+      var hitungIdPickerMasal = 0;
 
       function tanggalHariIniIso() {
         var kini = new Date();
@@ -5100,7 +5267,158 @@
         return Math.max(0, Math.round((selesai - mulai) / 86400000));
       }
 
-      function bukaPerformaKontenModal(konten) {
+      // Pilihan konten di modal: seluruh konten dari data performa, urut produk.
+      function isiPilihanKontenPerforma(konten) {
+        while (pilihKontenPerforma.firstChild) pilihKontenPerforma.removeChild(pilihKontenPerforma.firstChild);
+        while (daftarPilihanKontenPerforma.firstChild) daftarPilihanKontenPerforma.removeChild(daftarPilihanKontenPerforma.firstChild);
+
+        var daftar = semuaKonten().filter(function (k) { return k.id; });
+        daftar.sort(function (a, b) {
+          return String(a.produk).localeCompare(String(b.produk)) ||
+            String(a.nama).localeCompare(String(b.nama));
+        });
+
+        var grup = [];
+        var petaGrup = Object.create(null);
+        daftar.forEach(function (k) {
+          var opsi = document.createElement('option');
+          opsi.value = String(k.id);
+          opsi.textContent = k.nama + ' \u00B7 ' + k.produk;
+          pilihKontenPerforma.appendChild(opsi);
+
+          var produk = String(k.produk || 'Produk tanpa nama').trim() || 'Produk tanpa nama';
+          var kunci = produk.toLowerCase();
+          if (!petaGrup[kunci]) {
+            petaGrup[kunci] = { nama: produk, konten: [] };
+            grup.push(petaGrup[kunci]);
+          }
+          petaGrup[kunci].konten.push(k);
+        });
+
+        grup.forEach(function (dataGrup, indeksGrup) {
+          var bungkus = el('section', 'performa-produk-grup');
+          bungkus.setAttribute('data-produk', dataGrup.nama.toLowerCase());
+          bungkus.setAttribute('role', 'group');
+          bungkus.setAttribute('aria-label', dataGrup.nama);
+
+          var kepala = el('button', 'performa-produk-kepala');
+          kepala.type = 'button';
+          kepala.setAttribute('aria-expanded', 'false');
+          kepala.setAttribute('aria-controls', 'performa-produk-opsi-' + indeksGrup);
+          kepala.appendChild(el('span', 'performa-produk-panah', '\u25B8'));
+          kepala.appendChild(el('span', 'performa-produk-nama', dataGrup.nama));
+          kepala.appendChild(el('span', 'performa-produk-jumlah', dataGrup.konten.length + ' konten'));
+
+          var isi = el('ul', 'performa-produk-isi');
+          isi.id = 'performa-produk-opsi-' + indeksGrup;
+          isi.setAttribute('role', 'group');
+          isi.hidden = true;
+          dataGrup.konten.forEach(function (k) {
+            var baris = el('li');
+            baris.setAttribute('data-nama-konten', String(k.nama || '').toLowerCase());
+            var tombol = el('button', 'performa-produk-opsi', k.nama || k.id);
+            tombol.type = 'button';
+            tombol.setAttribute('role', 'option');
+            tombol.setAttribute('aria-selected', 'false');
+            tombol.setAttribute('data-id', String(k.id));
+            tombol.addEventListener('click', function () {
+              pilihKontenPerforma.value = String(k.id);
+              pilihKontenPerforma.dispatchEvent(new Event('change', { bubbles: true }));
+              tutupPilihanKontenPerforma();
+              performaPilihKontenBtn.focus();
+            });
+            baris.appendChild(tombol);
+            isi.appendChild(baris);
+          });
+
+          kepala.addEventListener('click', function () {
+            var buka = kepala.getAttribute('aria-expanded') !== 'true';
+            kepala.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            isi.hidden = !buka;
+          });
+          bungkus.appendChild(kepala);
+          bungkus.appendChild(isi);
+          daftarPilihanKontenPerforma.appendChild(bungkus);
+        });
+
+        if (konten) pilihKontenPerforma.value = String(konten.id);
+        aturLabelKontenPerforma();
+        saringPilihanKontenPerforma();
+        return daftar;
+      }
+
+      function aturLabelKontenPerforma() {
+        var terpilih = kontenPerformaTerpilih();
+        var teks = terpilih ? terpilih.nama + ' \u00B7 ' + terpilih.produk : 'Pilih konten\u2026';
+        performaPilihKontenNilai.textContent = teks;
+        performaPilihKontenNilai.classList.toggle('is-kosong', !terpilih);
+        Array.prototype.forEach.call(daftarPilihanKontenPerforma.querySelectorAll('[data-id]'), function (tombol) {
+          tombol.setAttribute('aria-selected', tombol.getAttribute('data-id') === pilihKontenPerforma.value ? 'true' : 'false');
+        });
+      }
+
+      function saringPilihanKontenPerforma() {
+        var kunci = String(cariKontenPerforma.value || '').trim().toLowerCase();
+        var jumlahTampil = 0;
+        Array.prototype.forEach.call(daftarPilihanKontenPerforma.children, function (grup) {
+          var cocokProduk = !kunci || String(grup.getAttribute('data-produk')).indexOf(kunci) !== -1;
+          var isi = grup.querySelector('.performa-produk-isi');
+          var kepala = grup.querySelector('.performa-produk-kepala');
+          var cocokKonten = 0;
+          Array.prototype.forEach.call(isi.children, function (baris) {
+            var cocok = cocokProduk || !kunci || String(baris.getAttribute('data-nama-konten')).indexOf(kunci) !== -1;
+            baris.hidden = !cocok;
+            if (cocok) cocokKonten++;
+          });
+          grup.hidden = cocokKonten === 0;
+          jumlahTampil += cocokKonten;
+          if (kunci && cocokKonten) {
+            kepala.setAttribute('aria-expanded', 'true');
+            isi.hidden = false;
+          } else if (!kunci && kepala.getAttribute('aria-expanded') !== 'true') {
+            isi.hidden = true;
+          }
+        });
+        pilihanKontenKosong.hidden = jumlahTampil > 0;
+      }
+
+      function tutupPilihanKontenPerforma() {
+        if (performaPilihKontenPop.hidden) return;
+        performaPilihKontenPop.hidden = true;
+        performaPilihKontenBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      function tutupPickerMasalAktif() {
+        var pickerTerbuka = document.querySelector('.performa-pilih-masal .performa-pilih-pop:not([hidden])');
+        if (!pickerTerbuka) return false;
+        pickerTerbuka.hidden = true;
+        var tombol = pickerTerbuka.parentNode.querySelector('.performa-pilih-btn');
+        if (tombol) {
+          tombol.setAttribute('aria-expanded', 'false');
+          tombol.focus();
+        }
+        return true;
+      }
+
+      function bukaPilihanKontenPerforma() {
+        performaPilihKontenPop.hidden = false;
+        performaPilihKontenBtn.setAttribute('aria-expanded', 'true');
+        cariKontenPerforma.value = '';
+        saringPilihanKontenPerforma();
+        cariKontenPerforma.focus();
+      }
+
+      function kontenPerformaTerpilih() {
+        var id = pilihKontenPerforma.value;
+        var daftar = semuaKonten();
+        for (var i = 0; i < daftar.length; i++) {
+          if (String(daftar[i].id) === String(id)) return daftar[i];
+        }
+        return null;
+      }
+
+      // Isi form untuk satu konten: total tercatat, batas tanggal, nilai harian.
+      function isiFormPerformaKonten(konten) {
         kontenPerformaAktif = konten;
 
         performaKontenNama.textContent = String(konten.nama || konten.id || '').trim();
@@ -5113,6 +5431,8 @@
           (paid > 0 && biaya > 0 ? ' \u00B7 CPA paid ' + formatRupiah(biaya / paid) : '');
 
         formPerformaKonten.reset();
+        pilihKontenPerforma.value = String(konten.id);
+        aturLabelKontenPerforma();
 
         // Tanggal catatan default hari ini; minimum = tanggal konten dibuat.
         var dibuat = String((konten.mulai && konten.mulai.teks) || '').slice(0, 10);
@@ -5126,9 +5446,339 @@
         performaKontenError.textContent = '';
         submitPerformaKonten.disabled = false;
         submitPerformaKonten.textContent = 'Simpan';
+      }
 
+      function bukaPerformaKontenModal(konten) {
+        var daftar = isiPilihanKontenPerforma(konten);
+        if (!daftar.length) return;
+        if (!konten) konten = kontenPerformaTerpilih() || daftar[0];
+        kontenPerformaAktif = konten;
+        performaKontenTitle.textContent = 'Catat performa';
+        pilihModePerforma.hidden = false;
+        performaKontenNama.hidden = true;
+        formPerformaKonten.hidden = true;
+        formPerformaMasal.hidden = true;
         bukaSegera(overlayPerformaKonten);
+        document.getElementById('pilihModeCatatPerforma').focus();
+      }
+
+      function mulaiModeCatatPerforma() {
+        var konten = kontenPerformaAktif || kontenPerformaTerpilih();
+        if (!konten) return;
+        pilihModePerforma.hidden = true;
+        formPerformaMasal.hidden = true;
+        performaKontenNama.hidden = false;
+        formPerformaKonten.hidden = false;
+        performaKontenTitle.textContent = 'Catat performa konten';
+        isiFormPerformaKonten(konten);
         leadHarian.focus();
+      }
+
+      function kembaliKePilihanModePerforma() {
+        tutupPilihanKontenPerforma();
+        formPerformaKonten.hidden = true;
+        formPerformaMasal.hidden = true;
+        performaKontenNama.hidden = true;
+        pilihModePerforma.hidden = false;
+        performaKontenTitle.textContent = 'Catat performa';
+        document.getElementById('pilihModeCatatPerforma').focus();
+      }
+
+      function mulaiModeCatatMasal() {
+        pilihModePerforma.hidden = true;
+        performaKontenNama.hidden = true;
+        formPerformaKonten.hidden = true;
+        formPerformaMasal.hidden = false;
+        performaKontenTitle.textContent = 'Catat performa masal';
+        while (daftarBarisPerformaMasal.firstChild) daftarBarisPerformaMasal.removeChild(daftarBarisPerformaMasal.firstChild);
+        tambahBarisPerformaMasal();
+        tambahBarisPerformaMasal();
+        gagalPerformaMasal('');
+        var tombolAwal = daftarBarisPerformaMasal.querySelector('.performa-pilih-btn');
+        if (tombolAwal) tombolAwal.focus();
+      }
+
+      function formatTanggalMulaiKonten(konten) {
+        return tanggalIsoDariTeks(String((konten.mulai && konten.mulai.teks) || '').slice(0, 10));
+      }
+
+      function aturTanggalBarisMasal(baris) {
+        var pilih = baris.querySelector('select');
+        var tanggal = baris.querySelector('input[type="date"]');
+        var konten = null;
+        var semua = semuaKonten();
+        for (var i = 0; i < semua.length; i++) {
+          if (String(semua[i].id) === String(pilih.value)) { konten = semua[i]; break; }
+        }
+        var hariIni = tanggalHariIniIso();
+        tanggal.min = konten ? formatTanggalMulaiKonten(konten) : '';
+        tanggal.max = hariIni;
+        if (!tanggal.value || (tanggal.min && tanggal.value < tanggal.min)) tanggal.value = tanggal.min || hariIni;
+      }
+
+      function tambahBarisPerformaMasal() {
+        var baris = el('div', 'performa-masal-row');
+        var kepala = el('div', 'performa-masal-row-head');
+        var judul = el('span', 'performa-masal-row-title');
+        var hapus = el('button', 'performa-masal-hapus', 'Hapus');
+        hapus.type = 'button';
+        hapus.addEventListener('click', function () {
+          if (daftarBarisPerformaMasal.children.length <= 2) return;
+          daftarBarisPerformaMasal.removeChild(baris);
+          rapikanNomorBarisMasal();
+        });
+        kepala.appendChild(judul);
+        kepala.appendChild(hapus);
+        baris.appendChild(kepala);
+
+        var labelKonten = el('label', 'field', 'Konten');
+        var pilih = document.createElement('select');
+        pilih.className = 'performa-pilih-select';
+        pilih.tabIndex = -1;
+        pilih.setAttribute('aria-hidden', 'true');
+        var kosong = document.createElement('option');
+        kosong.value = '';
+        kosong.textContent = 'Pilih konten';
+        pilih.appendChild(kosong);
+
+        var semua = semuaKonten().filter(function (k) { return k.id; });
+        var grup = [];
+        var peta = Object.create(null);
+        semua.forEach(function (k) {
+          var namaProduk = String(k.produk || 'Produk tanpa nama').trim() || 'Produk tanpa nama';
+          var kunci = namaProduk.toLowerCase();
+          if (!peta[kunci]) {
+            peta[kunci] = document.createElement('optgroup');
+            peta[kunci].label = namaProduk;
+            grup.push(peta[kunci]);
+          }
+          var opsi = document.createElement('option');
+          opsi.value = String(k.id);
+          opsi.textContent = k.nama || k.id;
+          peta[kunci].appendChild(opsi);
+        });
+        grup.forEach(function (optgroup) { pilih.appendChild(optgroup); });
+
+        var picker = el('div', 'performa-pilih performa-pilih-masal');
+        var tombol = el('button', 'performa-pilih-btn');
+        tombol.type = 'button';
+        tombol.setAttribute('aria-haspopup', 'listbox');
+        tombol.setAttribute('aria-expanded', 'false');
+        var nilaiTombol = el('span', 'performa-pilih-btn-teks is-kosong', 'Pilih konten\u2026');
+        tombol.appendChild(nilaiTombol);
+        tombol.appendChild(el('span', 'performa-pilih-caret', '\u2304'));
+
+        var pop = el('div', 'performa-pilih-pop');
+        pop.hidden = true;
+        pop.id = 'performa-masal-pop-' + (++hitungIdPickerMasal);
+        tombol.setAttribute('aria-controls', pop.id);
+        var cari = document.createElement('input');
+        cari.type = 'search';
+        cari.className = 'performa-pilih-cari';
+        cari.placeholder = 'Cari produk atau konten\u2026';
+        cari.setAttribute('aria-label', 'Cari produk atau konten');
+        var bungkusCari = el('div', 'performa-pilih-cari-wrap');
+        bungkusCari.appendChild(cari);
+        pop.appendChild(bungkusCari);
+        var daftar = el('div', 'performa-pilih-list');
+        daftar.setAttribute('role', 'listbox');
+        var statusKosong = el('p', 'performa-pilih-kosong', 'Tidak ada produk atau konten yang cocok.');
+        statusKosong.hidden = true;
+
+        function sinkronkanNilaiPicker() {
+          var terpilih = semua.filter(function (k) { return String(k.id) === String(pilih.value); })[0];
+          nilaiTombol.textContent = terpilih ? terpilih.nama + ' \u00B7 ' + terpilih.produk : 'Pilih konten\u2026';
+          nilaiTombol.classList.toggle('is-kosong', !terpilih);
+          Array.prototype.forEach.call(daftar.querySelectorAll('[data-id]'), function (opsi) {
+            opsi.setAttribute('aria-selected', opsi.getAttribute('data-id') === pilih.value ? 'true' : 'false');
+          });
+        }
+
+        function saringPicker() {
+          var kunci = cari.value.trim().toLowerCase();
+          var jumlah = 0;
+          Array.prototype.forEach.call(daftar.children, function (grupNode) {
+            var cocokProduk = !kunci || String(grupNode.getAttribute('data-produk')).indexOf(kunci) !== -1;
+            var isiGrup = grupNode.querySelector('.performa-produk-isi');
+            var tombolGrup = grupNode.querySelector('.performa-produk-kepala');
+            var cocok = 0;
+            Array.prototype.forEach.call(isiGrup.children, function (li) {
+              var tampil = cocokProduk || !kunci || String(li.getAttribute('data-nama-konten')).indexOf(kunci) !== -1;
+              li.hidden = !tampil;
+              if (tampil) cocok++;
+            });
+            grupNode.hidden = cocok === 0;
+            jumlah += cocok;
+            if (kunci && cocok) {
+              tombolGrup.setAttribute('aria-expanded', 'true');
+              isiGrup.hidden = false;
+            } else if (!kunci && tombolGrup.getAttribute('aria-expanded') !== 'true') {
+              isiGrup.hidden = true;
+            }
+          });
+          statusKosong.hidden = jumlah > 0;
+        }
+
+        var idPickerMasal = hitungIdPickerMasal;
+        grup.forEach(function (optgroup, indeks) {
+          var dataProduk = semua.filter(function (k) {
+            return (String(k.produk || '').trim() || 'Produk tanpa nama').toLowerCase() === optgroup.label.toLowerCase();
+          });
+          var grupNode = el('section', 'performa-produk-grup');
+          grupNode.setAttribute('data-produk', optgroup.label.toLowerCase());
+          grupNode.setAttribute('role', 'group');
+          grupNode.setAttribute('aria-label', optgroup.label);
+          var kepalaGrup = el('button', 'performa-produk-kepala');
+          kepalaGrup.type = 'button';
+          kepalaGrup.setAttribute('aria-expanded', 'false');
+          kepalaGrup.setAttribute('aria-controls', 'masal-' + idPickerMasal + '-' + indeks);
+          kepalaGrup.appendChild(el('span', 'performa-produk-panah', '\u25B8'));
+          kepalaGrup.appendChild(el('span', 'performa-produk-nama', optgroup.label));
+          kepalaGrup.appendChild(el('span', 'performa-produk-jumlah', dataProduk.length + ' konten'));
+          var isiGrup = el('ul', 'performa-produk-isi');
+          isiGrup.id = kepalaGrup.getAttribute('aria-controls');
+          isiGrup.setAttribute('role', 'group');
+          isiGrup.hidden = true;
+          dataProduk.forEach(function (k) {
+            var li = el('li');
+            li.setAttribute('data-nama-konten', String(k.nama || '').toLowerCase());
+            var opsiKonten = el('button', 'performa-produk-opsi', k.nama || k.id);
+            opsiKonten.type = 'button';
+            opsiKonten.setAttribute('role', 'option');
+            opsiKonten.setAttribute('aria-selected', 'false');
+            opsiKonten.setAttribute('data-id', String(k.id));
+            opsiKonten.addEventListener('click', function () {
+              pilih.value = String(k.id);
+              sinkronkanNilaiPicker();
+              tutupPicker();
+              aturTanggalBarisMasal(baris);
+              tombol.focus();
+            });
+            li.appendChild(opsiKonten);
+            isiGrup.appendChild(li);
+          });
+          kepalaGrup.addEventListener('click', function () {
+            var buka = kepalaGrup.getAttribute('aria-expanded') !== 'true';
+            kepalaGrup.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            isiGrup.hidden = !buka;
+          });
+          grupNode.appendChild(kepalaGrup);
+          grupNode.appendChild(isiGrup);
+          daftar.appendChild(grupNode);
+        });
+
+        function tutupPicker() {
+          pop.hidden = true;
+          tombol.setAttribute('aria-expanded', 'false');
+        }
+        tombol.addEventListener('click', function () {
+          pop.hidden = !pop.hidden;
+          tombol.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
+          if (!pop.hidden) {
+            cari.value = '';
+            saringPicker();
+            cari.focus();
+          }
+        });
+        cari.addEventListener('input', saringPicker);
+        pilih.addEventListener('change', function () {
+          sinkronkanNilaiPicker();
+          aturTanggalBarisMasal(baris);
+        });
+        pop.appendChild(daftar);
+        pop.appendChild(statusKosong);
+        picker.appendChild(tombol);
+        picker.appendChild(pop);
+        picker.appendChild(pilih);
+        labelKonten.appendChild(picker);
+        baris.appendChild(labelKonten);
+
+        var medan = el('div', 'performa-masal-medan');
+        var labelTanggal = el('label', 'field', 'Tanggal catatan');
+        var inputTanggal = document.createElement('input');
+        inputTanggal.type = 'date';
+        inputTanggal.required = true;
+        inputTanggal.max = tanggalHariIniIso();
+        inputTanggal.value = tanggalHariIniIso();
+        labelTanggal.appendChild(inputTanggal);
+        medan.appendChild(labelTanggal);
+        baris.appendChild(medan);
+
+        var angka = el('div', 'performa-masal-angka');
+        [['Lead', 'lead'], ['Paid', 'paid'], ['Biaya (Rp)', 'biaya']].forEach(function (item) {
+          var label = el('label', 'field', item[0]);
+          var input = document.createElement('input');
+          input.type = 'number';
+          input.min = '0';
+          input.step = '1';
+          input.inputMode = 'numeric';
+          input.placeholder = '0';
+          input.value = '0';
+          input.setAttribute('data-metrik', item[1]);
+          label.appendChild(input);
+          angka.appendChild(label);
+        });
+        baris.appendChild(angka);
+        daftarBarisPerformaMasal.appendChild(baris);
+        rapikanNomorBarisMasal();
+      }
+
+      function rapikanNomorBarisMasal() {
+        Array.prototype.forEach.call(daftarBarisPerformaMasal.children, function (baris, index) {
+          baris.querySelector('.performa-masal-row-title').textContent = 'Catatan ' + (index + 1);
+          baris.querySelector('.performa-masal-hapus').disabled = daftarBarisPerformaMasal.children.length <= 2;
+        });
+      }
+
+      function gagalPerformaMasal(pesan) {
+        simpanMasal.disabled = false;
+        simpanMasal.textContent = 'Simpan semua';
+        performaMasalError.textContent = pesan || '';
+        performaMasalError.hidden = !pesan;
+      }
+
+      function simpanPerformaMasal() {
+        var baris = Array.prototype.slice.call(daftarBarisPerformaMasal.children);
+        if (baris.length < 2) {
+          gagalPerformaMasal('Tambahkan setidaknya dua baris catatan.');
+          return null;
+        }
+        var semua = semuaKonten();
+        var dataKonten = Object.create(null);
+        semua.forEach(function (k) { dataKonten[String(k.id)] = k; });
+        var totals = Object.create(null);
+        var daftar = [];
+        var hariIni = tanggalHariIniIso();
+
+        for (var i = 0; i < baris.length; i++) {
+          var row = baris[i];
+          var id = row.querySelector('select').value;
+          var tanggal = row.querySelector('input[type="date"]').value;
+          var lead = angkaInputHarian(row.querySelector('[data-metrik="lead"]').value);
+          var paid = angkaInputHarian(row.querySelector('[data-metrik="paid"]').value);
+          var biaya = angkaInputHarian(row.querySelector('[data-metrik="biaya"]').value);
+          var konten = dataKonten[id];
+          if (!konten) { gagalPerformaMasal('Baris ' + (i + 1) + ': pilih konten.'); return null; }
+          if (!tanggal) { gagalPerformaMasal('Baris ' + (i + 1) + ': tanggal catatan wajib diisi.'); return null; }
+          var minimal = formatTanggalMulaiKonten(konten);
+          if (minimal && tanggal < minimal) { gagalPerformaMasal('Baris ' + (i + 1) + ': tanggal catatan lebih awal dari tanggal konten dibuat.'); return null; }
+          if (tanggal > hariIni) { gagalPerformaMasal('Baris ' + (i + 1) + ': tanggal catatan tidak boleh melewati hari ini.'); return null; }
+          if (lead === null || paid === null || biaya === null) { gagalPerformaMasal('Baris ' + (i + 1) + ': lead, paid, dan biaya harus bilangan bulat 0 atau lebih.'); return null; }
+          if (!totals[id]) totals[id] = { lead: angkaKonten(konten.lead), paid: angkaKonten(konten.paid) };
+          totals[id].lead += lead;
+          totals[id].paid += paid;
+          daftar.push({ contentId: id, tanggal: tanggal, lead: lead, paid: paid, biaya: biaya });
+        }
+
+        var ids = Object.keys(totals);
+        for (var j = 0; j < ids.length; j++) {
+          if (totals[ids[j]].paid > totals[ids[j]].lead) {
+            gagalPerformaMasal('Total paid tidak boleh melebihi total lead untuk konten ' + (dataKonten[ids[j]].nama || ids[j]) + '.');
+            return null;
+          }
+        }
+        gagalPerformaMasal('');
+        return daftar;
       }
 
       function tutupPerformaKontenModal() {
@@ -5289,13 +5939,14 @@
             el('div', 'state', 'Belum ada produk yang selesai dikerjakan, jadi belum ada porsi yang bisa dibandingkan.')
           );
           performaDetail.innerHTML = '';
-          performaKonten.innerHTML = '';
           performaKlasifikasi.innerHTML = '';
-          performaTabArea.hidden = true;
+          aturTabPerforma(false);
+          tombolCatatPerforma.disabled = true;
           return;
         }
 
-        performaTabArea.hidden = false;
+        aturTabPerforma(true);
+        tombolCatatPerforma.disabled = !konten.length;
 
         performaCount.textContent = selesai.length
           ? selesai.length + ' konten selesai dari ' + totalPermintaan + ' permintaan'
@@ -5367,7 +6018,6 @@
           rincian.appendChild(baris);
         });
 
-        renderKontenPerforma();
         renderKlasifikasiPerforma();
       }
 
@@ -5419,6 +6069,7 @@
         });
 
         masuk.hidden = false;
+        if (tab === 'konten') aturGulirTabelKlasifikasi();
         void masuk.offsetWidth; // paksa reflow agar animasi masuk selalu dijalankan
 
         wadah.classList.add('is-geser');
@@ -5435,6 +6086,9 @@
 
       tabPetugas.addEventListener('click', function () { pindahTabPerforma('petugas'); });
       tabKonten.addEventListener('click', function () { pindahTabPerforma('konten'); });
+      window.addEventListener('resize', function () {
+        if (halaman === 'performa' && tabPerformaAktif === 'konten') aturGulirTabelKlasifikasi();
+      });
       syncTabPerforma();
 
       var halamanTimer = null;
@@ -5468,6 +6122,9 @@
         tutupFilter();
         tutupMenuStatusDrawer();
 
+        // Tab detail klasifikasi selalu mulai dari "Belum dinilai"
+        klasifikasiAktif = 'belum';
+
         // Performa menghitung seluruh status, jadi data penuh dimuat tersendiri
         if (cacheDaftar.semua) {
           renderPerforma();
@@ -5475,9 +6132,9 @@
           performaCount.textContent = 'Memuat data\u2026';
           performaIsi.innerHTML = '';
           performaDetail.innerHTML = '';
-          performaKonten.innerHTML = '';
           performaKlasifikasi.innerHTML = '';
-          performaTabArea.hidden = true;
+          aturTabPerforma(false);
+          tombolCatatPerforma.disabled = true;
           muat('semua');
         }
 
@@ -5503,9 +6160,9 @@
           performaIsi.innerHTML = '';
           performaIsi.appendChild(el('div', 'state', pesan));
           performaDetail.innerHTML = '';
-          performaKonten.innerHTML = '';
           performaKlasifikasi.innerHTML = '';
-          performaTabArea.hidden = true;
+          aturTabPerforma(false);
+          tombolCatatPerforma.disabled = true;
         }
       }
 
@@ -5520,9 +6177,9 @@
             performaIsi.innerHTML = '';
             performaIsi.appendChild(el('div', 'state', (data && data.message) || 'Gagal memuat data.'));
             performaDetail.innerHTML = '';
-            performaKonten.innerHTML = '';
             performaKlasifikasi.innerHTML = '';
-            performaTabArea.hidden = true;
+            aturTabPerforma(false);
+            tombolCatatPerforma.disabled = true;
             return;
           }
 
@@ -6642,9 +7299,50 @@
       document.getElementById('closePerformaKonten').addEventListener('click', tutupPerformaKontenModal);
       document.getElementById('cancelPerformaKonten').addEventListener('click', tutupPerformaKontenModal);
       tanggalHarian.addEventListener('change', isiNilaiHarian);
+      tombolCatatPerforma.addEventListener('click', function () { bukaPerformaKontenModal(null); });
+      document.getElementById('pilihModeCatatPerforma').addEventListener('click', mulaiModeCatatPerforma);
+      document.getElementById('pilihModeCatatMasal').addEventListener('click', mulaiModeCatatMasal);
+      document.getElementById('kembaliModePerforma').addEventListener('click', kembaliKePilihanModePerforma);
+      document.getElementById('kembaliModeMasal').addEventListener('click', kembaliKePilihanModePerforma);
+      document.getElementById('batalModeMasal').addEventListener('click', tutupPerformaKontenModal);
+      document.getElementById('tambahBarisPerformaMasal').addEventListener('click', function () {
+        tambahBarisPerformaMasal();
+      });
+      performaPilihKontenBtn.addEventListener('click', function () {
+        if (performaPilihKontenPop.hidden) bukaPilihanKontenPerforma();
+        else tutupPilihanKontenPerforma();
+      });
+      cariKontenPerforma.addEventListener('input', saringPilihanKontenPerforma);
+      pilihKontenPerforma.addEventListener('change', function () {
+        aturLabelKontenPerforma();
+        var konten = kontenPerformaTerpilih();
+        if (konten) isiFormPerformaKonten(konten);
+      });
 
       overlayPerformaKonten.addEventListener('click', function (event) {
         if (event.target === overlayPerformaKonten) tutupPerformaKontenModal();
+      });
+
+      formPerformaMasal.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var daftar = simpanPerformaMasal();
+        if (!daftar) return;
+
+        simpanMasal.disabled = true;
+        simpanMasal.textContent = 'Menyimpan…';
+        google.script.run
+          .withSuccessHandler(function (result) {
+            if (!result || !result.ok) {
+              gagalPerformaMasal((result && result.message) || 'Gagal menyimpan catatan masal.');
+              return;
+            }
+            tutupPerformaKontenModal();
+            muat('semua');
+          })
+          .withFailureHandler(function (error) {
+            gagalPerformaMasal((error && error.message) || 'Gagal menyimpan catatan masal.');
+          })
+          .catatHarianKontenMasal(daftar);
       });
 
       // Simpan tambahan hari itu. Angka baru dijumlahkan dengan catatan
@@ -6794,6 +7492,12 @@
 
       document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
+          if (!performaPilihKontenPop.hidden) {
+            tutupPilihanKontenPerforma();
+            performaPilihKontenBtn.focus();
+            return;
+          }
+          if (tutupPickerMasalAktif()) return;
           if (!overlayDaftarKonten.hidden) {
             tutupDaftarKonten();
             return;
@@ -6833,6 +7537,14 @@
 
       document.addEventListener('click', function (event) {
         if (!(event.target.closest && event.target.closest('#pilihProduk'))) tutupPilihanProduk();
+        if (!(event.target.closest && event.target.closest('#performaPilihKonten'))) tutupPilihanKontenPerforma();
+        if (!(event.target.closest && event.target.closest('.performa-pilih-masal'))) {
+          Array.prototype.forEach.call(document.querySelectorAll('.performa-pilih-masal .performa-pilih-pop:not([hidden])'), function (pop) {
+            pop.hidden = true;
+            var tombolPicker = pop.parentNode.querySelector('.performa-pilih-btn');
+            if (tombolPicker) tombolPicker.setAttribute('aria-expanded', 'false');
+          });
+        }
         if (!(event.target.closest && event.target.closest('.filter-wrap'))) tutupFilter();
         if (!(event.target.closest && event.target.closest('#drawerStatusWrap'))) tutupMenuStatusDrawer();
         if (event.target.closest && event.target.closest('.quick')) return;
