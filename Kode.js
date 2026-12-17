@@ -936,6 +936,195 @@ function catatProgresKonten(requestId, daftarId, lokasi, rampungSemua) {
   return { ok: true, selesaiSemua: !!rampungSemua };
 }
 
+// Membaca ekspor Meta Ads XLSX/CSV. Kolom yang dipakai: A=tanggal laporan,
+// C=nama iklan/konten, F=hasil (lead), M=jumlah dibelanjakan.
+function bacaFileMetaAds(namaFile, base64) {
+  const nama = String(namaFile || "").trim();
+  const isiBase64 = String(base64 || "");
+  if (!/\.(xlsx|csv)$/i.test(nama)) return { ok: false, message: "Pilih file Excel .xlsx atau CSV." };
+  if (!isiBase64 || isiBase64.length > 14 * 1024 * 1024) {
+    return { ok: false, message: "File kosong atau melebihi batas unggah 10 MB." };
+  }
+
+  try {
+    const data = Utilities.base64Decode(isiBase64);
+    if (data.length > 10 * 1024 * 1024) return { ok: false, message: "Ukuran file melebihi batas 10 MB." };
+    const blob = Utilities.newBlob(data, "application/octet-stream", nama);
+    let tabel;
+    if (/\.csv$/i.test(nama)) {
+      tabel = parseCsvMetaAds(blob.getDataAsString("UTF-8"));
+    } else {
+      tabel = parseXlsxMetaAds(blob);
+    }
+
+    const timezone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    const hasil = [];
+    tabel.forEach(function (row, index) {
+      if (index === 0) {
+        const awal = String(row[0] == null ? "" : row[0]).replace(/^\uFEFF/, "").trim().toLowerCase();
+        const namaIklan = String(row[2] == null ? "" : row[2]).trim().toLowerCase();
+        const hasilIklan = String(row[5] == null ? "" : row[5]).trim().toLowerCase();
+        if (/^(awal pelaporan|reporting starts)$/.test(awal) || /^(nama iklan|ad name)$/.test(namaIklan) || /^(hasil|results)$/.test(hasilIklan)) return;
+      }
+      const tanggal = tanggalMetaAdsIso(row[0], timezone);
+      const namaKonten = String(row[2] == null ? "" : row[2]).trim();
+      const lead = angkaMetaAds(row[5]);
+      const biaya = angkaMetaAds(row[12]);
+      if (!tanggal && !namaKonten && (row[5] == null || row[5] === "") && (row[12] == null || row[12] === "")) return;
+      hasil.push({ baris: index + 1, tanggal: tanggal, nama: namaKonten, lead: lead, biaya: biaya });
+    });
+
+    return { ok: true, rows: hasil };
+  } catch (error) {
+    return { ok: false, message: "File tidak dapat dibaca. Pastikan CSV menggunakan UTF-8 atau file Excel berformat .xlsx." };
+  }
+}
+
+function parseCsvMetaAds(teks) {
+  const sumber = String(teks || "").replace(/^\uFEFF/, "");
+  const awal = sumber.split(/\r?\n/, 1)[0] || "";
+  let delimiter = ",";
+  if (awal.indexOf(",") < 0 && awal.indexOf(";") >= 0) delimiter = ";";
+  else if (awal.indexOf(",") < 0 && awal.indexOf("\t") >= 0) delimiter = "\t";
+
+  const baris = [];
+  let row = [];
+  let nilai = "";
+  let kutip = false;
+  for (let i = 0; i < sumber.length; i++) {
+    const karakter = sumber.charAt(i);
+    if (karakter === '"') {
+      if (kutip && sumber.charAt(i + 1) === '"') { nilai += '"'; i++; }
+      else kutip = !kutip;
+    } else if (karakter === delimiter && !kutip) {
+      row.push(nilai); nilai = "";
+    } else if ((karakter === "\n" || karakter === "\r") && !kutip) {
+      if (karakter === "\r" && sumber.charAt(i + 1) === "\n") i++;
+      row.push(nilai); nilai = "";
+      if (row.some(function (cell) { return String(cell).trim() !== ""; })) baris.push(row);
+      row = [];
+    } else {
+      nilai += karakter;
+    }
+  }
+  row.push(nilai);
+  if (row.some(function (cell) { return String(cell).trim() !== ""; })) baris.push(row);
+  return baris;
+}
+
+function parseXlsxMetaAds(blob) {
+  const entries = Utilities.unzip(blob);
+  const fileByName = {};
+  entries.forEach(function (entry) { fileByName[entry.getName()] = entry; });
+  const ns = XmlService.getNamespace("http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+  const packageNs = XmlService.getNamespace("http://schemas.openxmlformats.org/package/2006/relationships");
+  const workbookBlob = fileByName["xl/workbook.xml"];
+  if (!workbookBlob) throw new Error("workbook.xml tidak ditemukan");
+
+  let sheetPath = "xl/worksheets/sheet1.xml";
+  const relBlob = fileByName["xl/_rels/workbook.xml.rels"];
+  if (relBlob) {
+    const workbook = XmlService.parse(workbookBlob.getDataAsString("UTF-8")).getRootElement();
+    const sheets = workbook.getChild("sheets", ns);
+    const firstSheet = sheets && sheets.getChildren("sheet", ns)[0];
+    const relationId = firstSheet && firstSheet.getAttribute("id", XmlService.getNamespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"));
+    if (relationId) {
+      const relRoot = XmlService.parse(relBlob.getDataAsString("UTF-8")).getRootElement();
+      const relation = relRoot.getChildren("Relationship", packageNs).filter(function (item) {
+        return item.getAttribute("Id").getValue() === relationId.getValue();
+      })[0];
+      if (relation) {
+        let target = relation.getAttribute("Target").getValue().replace(/^\//, "");
+        sheetPath = target.indexOf("xl/") === 0 ? target : "xl/" + target;
+      }
+    }
+  }
+  const sheetBlob = fileByName[sheetPath];
+  if (!sheetBlob) throw new Error("Worksheet tidak ditemukan");
+
+  const shared = [];
+  if (fileByName["xl/sharedStrings.xml"]) {
+    const strings = XmlService.parse(fileByName["xl/sharedStrings.xml"].getDataAsString("UTF-8")).getRootElement();
+    strings.getChildren("si", ns).forEach(function (si) { shared.push(xmlMetaText(si, ns)); });
+  }
+  const root = XmlService.parse(sheetBlob.getDataAsString("UTF-8")).getRootElement();
+  const sheetData = root.getChild("sheetData", ns);
+  if (!sheetData) return [];
+  return sheetData.getChildren("row", ns).map(function (rowNode) {
+    const rowNumber = Number((rowNode.getAttribute("r") || { getValue: function () { return "0"; } }).getValue());
+    const values = [];
+    rowNode.getChildren("c", ns).forEach(function (cell) {
+      const address = cell.getAttribute("r").getValue();
+      const letters = address.match(/^[A-Z]+/i);
+      if (!letters) return;
+      const column = letters[0].toUpperCase().split("").reduce(function (sum, letter) {
+        return sum * 26 + letter.charCodeAt(0) - 64;
+      }, 0) - 1;
+      const typeAttr = cell.getAttribute("t");
+      const type = typeAttr ? typeAttr.getValue() : "";
+      const valueNode = cell.getChild("v", ns);
+      let value = valueNode ? valueNode.getText() : "";
+      if (type === "s") value = shared[Number(value)] || "";
+      else if (type === "inlineStr") value = xmlMetaText(cell.getChild("is", ns), ns);
+      if (column === 0 && /^\d+(?:\.\d+)?$/.test(String(value))) value = tanggalMetaAdsIso(Number(value), Session.getScriptTimeZone());
+      values[column] = value;
+    });
+    values.__row = rowNumber;
+    return values;
+  });
+}
+
+function xmlMetaText(node, ns) {
+  if (!node) return "";
+  const hasil = [];
+  node.getDescendants().forEach(function (content) {
+    if (content.getType() === XmlService.ContentTypes.ELEMENT && content.asElement().getName() === "t") {
+      hasil.push(content.asElement().getText());
+    }
+  });
+  return hasil.join("");
+}
+
+function tanggalMetaAdsIso(nilai, timezone) {
+  if (typeof nilai === "number" && isFinite(nilai)) {
+    return Utilities.formatDate(new Date(Date.UTC(1899, 11, 30) + Math.floor(nilai) * 86400000), timezone, "yyyy-MM-dd");
+  }
+  const teks = String(nilai == null ? "" : nilai).trim();
+  if (/^\d{5}(?:\.\d+)?$/.test(teks) && Number(teks) > 20000) {
+    return Utilities.formatDate(new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(teks)) * 86400000), timezone, "yyyy-MM-dd");
+  }
+  let cocok = teks.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (cocok) return cocok[1] + "-" + ("0" + cocok[2]).slice(-2) + "-" + ("0" + cocok[3]).slice(-2);
+  cocok = teks.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
+  if (cocok) return cocok[3] + "-" + ("0" + cocok[2]).slice(-2) + "-" + ("0" + cocok[1]).slice(-2);
+  return "";
+}
+
+function angkaMetaAds(nilai) {
+  if (nilai == null) return 0;
+  const teksAsli = String(nilai).trim();
+  if (!teksAsli || /^[-–—]$/.test(teksAsli)) return 0;
+  if (typeof nilai === "number") return isFinite(nilai) && nilai >= 0 ? Math.round(nilai) : null;
+  let teks = teksAsli.replace(/[^\d.,-]/g, "");
+  if (!teks || teks.indexOf("-") >= 0) return null;
+  const adaTitik = teks.indexOf(".") >= 0;
+  const adaKoma = teks.indexOf(",") >= 0;
+  if (adaTitik && adaKoma) {
+    const desimalTerakhir = Math.max(teks.lastIndexOf("."), teks.lastIndexOf(","));
+    const desimal = teks.length - desimalTerakhir - 1;
+    teks = desimal > 0 && desimal <= 2
+      ? teks.slice(0, desimalTerakhir).replace(/[.,]/g, "") + "." + teks.slice(desimalTerakhir + 1)
+      : teks.replace(/[.,]/g, "");
+  } else if (adaTitik || adaKoma) {
+    const pemisah = adaTitik ? "." : ",";
+    const bagian = teks.split(pemisah);
+    if (bagian.length > 2 || (bagian.length === 2 && bagian[1].length === 3)) teks = bagian.join("");
+    else teks = bagian.join(".");
+  }
+  const angka = Number(teks);
+  return isFinite(angka) && angka >= 0 ? Math.round(angka) : null;
+}
+
 // Mencatat performa satu konten pada satu tanggal. Angka yang dikirim adalah
 // tambahan hari itu: bila tanggal tersebut sudah punya baris, nilainya
 // dijumlahkan ke baris itu (bukan ditimpa) sehingga riwayat harian tetap utuh
@@ -1049,8 +1238,8 @@ function catatHarianKontenMasal(daftarInput) {
   kunci.waitLock(10000);
 
   try {
-    if (!Array.isArray(daftarInput) || daftarInput.length < 2) {
-      return { ok: false, message: "Catat masal memerlukan setidaknya dua baris catatan." };
+    if (!Array.isArray(daftarInput) || daftarInput.length < 1) {
+      return { ok: false, message: "Tidak ada baris catatan untuk disimpan." };
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();

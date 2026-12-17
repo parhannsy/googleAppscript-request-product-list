@@ -334,3 +334,10 @@ pada handler submit, lalu baca di `tambahPermintaan` sesuai konstanta `KOLOM`.
   sheet harian. Tidak ada migrasi total lama; data performa lama memang dikosongkan.
 - Validasi server: tanggal tidak boleh sebelum `processing_at` konten atau melewati hari ini,
   angka bilangan bulat â‰¥ 0, dan total paid kumulatif tidak boleh melebihi total lead.
+
+
+## 19. Unggah masal performa Meta Ads
+- Mode **Catat masal** menerima `.xlsx` atau `.csv` (maksimal 10 MB), bukan lagi input baris manual. Kolom A = tanggal laporan, C = nama iklan/konten, F = lead, M = pengeluaran.
+- Nama di kolom C diawali kode tanggal `ddMMyy` seperti `021226`; kode ini menyaring kandidat di `dataKonten` sebelum kemiripan nama dipakai. Pasangan ambigu atau skor rendah perlu dipilih pengguna di pratinjau.
+- `paid` tambahan selalu dikirim sebagai 0. Pencatatan memakai `catatHarianKontenMasal` agar pasangan content/tanggal yang sama dijumlahkan. Aturan tanggal minimum konten tetap berlaku.
+- Parser CSV/XLSX berada di `bacaFileMetaAds()`/helper pada `Kode.js`. Jangan menjalankan `clasp push` atau deploy; pengguna yang melakukannya.

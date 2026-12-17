@@ -260,11 +260,13 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   `.konten-baris-performa`, dengan total dan rentang hari dihitung dari `dataHarian`.
 - Tombol **Catat performa** di header membuka pilihan mode: **Catat performa** (satu
   konten, memakai pemilih konten yang dapat dicari dan dikelompokkan per produk) atau
-  **Catat masal**. Mode masal menyediakan baris berulang; satu baris berisi konten, tanggal,
-  tambahan lead, paid, dan biaya. Minimal dua baris harus dikirim. `catatHarianKontenMasal`
-  memvalidasi semua entri di bawah `LockService` sebelum menulis, menjumlahkan baris dengan
-  pasangan konten-tanggal yang sama, dan menolak tanggal sebelum konten dibuat/di masa depan
-  atau total paid yang melebihi total lead.
+  **Catat masal**. Mode masal menerima file `.xlsx` atau `.csv` ekspor Meta Ads. Parser
+  membaca kolom A (tanggal laporan), C (nama iklan), F (lead), dan M (pengeluaran); paid
+  untuk unggahan masal dikirim sebagai 0. Pencocokan memakai kode tanggal `ddMMyy` di awal
+  nama iklan untuk menyaring kandidat, lalu memilih nama paling mirip. Pasangan yang seri,
+  tidak cukup mirip, atau tanggal/angka yang tidak valid harus diperiksa di pratinjau sebelum
+  simpan. `catatHarianKontenMasal` memvalidasi seluruh batch di bawah `LockService`, lalu
+  menjumlahkan baris dengan pasangan konten-tanggal yang sama. Berkas dibatasi 10 MB.
 - Bagian **Klasifikasi** dalam tab gabungan menilai per **produk**, bukan per baris konten: lead, paid, dan
   biaya dijumlahkan dari seluruh konten produk itu, acuan klasifikasi = CPA lead (total biaya /
   total lead), dan lama
@@ -621,3 +623,13 @@ popover filter.
   Karena drive tidak bisa dideteksi, alert "ups, tampaknya kamu belum memasukan HDD ke
   perangkatmu" hanya muncul bila path tersimpan bukan `E:\` (data lama), bukan saat HDD
   benar-benar dicabut.
+
+## Perubahan terbaru: unggah masal Meta Ads
+Mode **Catat masal** pada halaman Performa menerima `.xlsx` atau `.csv`. Server membaca
+kolom A (tanggal laporan), C (nama iklan), F (lead), dan M (jumlah dibelanjakan). Kode tanggal
+`ddMMyy` di awal nama iklan dipakai untuk menyaring konten sumber terlebih dahulu; nama sisanya
+dicocokkan dengan kemiripan nama. Pratinjau meminta pengguna memilih bila kandidat seri atau
+kecocokannya lemah. Paid tambahan dikirim sebagai 0. Semua baris disimpan lewat
+`catatHarianKontenMasal`, jadi catatan pada tanggal dan konten yang sama dijumlahkan dan validasi
+tanggal tetap berlaku. Batas file 10 MB; parser XLSX memakai `Utilities.unzip`/`XmlService`,
+parser CSV memakai UTF-8.

@@ -2340,6 +2340,20 @@
     .performa-mode-judul { display: block; font-size: 14px; font-weight: 550; }
     .performa-mode-catatan { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .performa-masal-intro { margin: 8px 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .performa-upload-status { margin: 9px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .performa-upload-preview { margin-top: 14px; }
+    .performa-upload-ringkasan { margin: 0 0 8px; color: var(--muted); font-size: 11px; }
+    .performa-upload-tabel-wrap { max-height: 310px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    .performa-upload-tabel { width: 100%; border-collapse: collapse; font-size: 10px; }
+    .performa-upload-tabel th,
+    .performa-upload-tabel td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .performa-upload-tabel th { position: sticky; top: 0; z-index: 1; background: #fff; color: var(--muted); font-weight: 550; white-space: nowrap; }
+    .performa-upload-tabel td:nth-child(2) { min-width: 180px; }
+    .performa-upload-tabel select { min-width: 180px; max-width: 260px; padding: 5px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); font: inherit; }
+    .performa-upload-tabel tr.is-cocok td:first-child { color: #2f6b66; }
+    .performa-upload-tabel tr.is-masalah td:first-child { color: #b00020; }
+    .performa-upload-status.is-error { color: #b00020; }
+    .performa-upload-status.is-siap { color: #2f6b66; }
     .performa-masal-daftar { display: grid; gap: 10px; padding: 2px; }
     .performa-masal-row { padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
     .performa-masal-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
@@ -3139,14 +3153,25 @@
         </form>
 
         <form id="formPerformaMasal" autocomplete="off" hidden>
-          <p class="performa-masal-intro">Tambahkan satu baris untuk setiap pasangan konten dan tanggal. Nilai lead, paid, dan biaya adalah tambahan untuk tanggal tersebut.</p>
-          <div class="performa-masal-daftar" id="daftarBarisPerformaMasal"></div>
-          <button type="button" class="performa-masal-add" id="tambahBarisPerformaMasal">+ Tambah baris catatan</button>
+          <p class="performa-masal-intro">Unggah file ekspor Meta Ads (.xlsx atau .csv). Sistem membaca kolom A (tanggal laporan), C (nama konten), F (lead), dan M (pengeluaran). Nama konten dicocokkan dengan tanggal kode di awal nama, lalu kemiripan namanya. Paid diisi 0.</p>
+          <label class="field">File laporan Meta Ads
+            <input type="file" id="filePerformaMasal" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>
+          </label>
+          <p class="performa-upload-status" id="statusUploadPerforma">Pilih file Excel (.xlsx) atau CSV hasil ekspor Meta Ads.</p>
+          <div class="performa-upload-preview" id="pratinjauUploadPerforma" hidden>
+            <p class="performa-upload-ringkasan" id="ringkasanUploadPerforma"></p>
+            <div class="performa-upload-tabel-wrap">
+              <table class="performa-upload-tabel">
+                <thead><tr><th>Tanggal</th><th>Nama dari Meta Ads</th><th>Konten yang cocok</th><th>Lead</th><th>Pengeluaran</th></tr></thead>
+                <tbody id="barisPratinjauUploadPerforma"></tbody>
+              </table>
+            </div>
+          </div>
           <p class="form-error" id="performaMasalError" hidden></p>
           <div class="modal-actions">
             <button type="button" class="btn-ghost" id="kembaliModeMasal">Kembali</button>
             <button type="button" class="btn-ghost" id="batalModeMasal">Batal</button>
-            <button type="submit" class="btn-primary" id="simpanMasal">Simpan semua</button>
+            <button type="submit" class="btn-primary" id="simpanMasal" disabled>Unggah &amp; simpan</button>
           </div>
         </form>
       </div>
@@ -5194,7 +5219,6 @@
       var pilihModePerforma = document.getElementById('pilihModePerforma');
       var performaKontenTitle = document.getElementById('performaKontenTitle');
       var formPerformaMasal = document.getElementById('formPerformaMasal');
-      var daftarBarisPerformaMasal = document.getElementById('daftarBarisPerformaMasal');
       var performaMasalError = document.getElementById('performaMasalError');
       var simpanMasal = document.getElementById('simpanMasal');
       var tanggalHarian = document.getElementById('tanggalHarian');
@@ -5213,7 +5237,13 @@
       var daftarPilihanKontenPerforma = document.getElementById('daftarPilihanKontenPerforma');
       var pilihanKontenKosong = document.getElementById('pilihanKontenKosong');
       var kontenPerformaAktif = null;
-      var hitungIdPickerMasal = 0;
+      var filePerformaMasal = document.getElementById('filePerformaMasal');
+      var statusUploadPerforma = document.getElementById('statusUploadPerforma');
+      var pratinjauUploadPerforma = document.getElementById('pratinjauUploadPerforma');
+      var ringkasanUploadPerforma = document.getElementById('ringkasanUploadPerforma');
+      var barisPratinjauUploadPerforma = document.getElementById('barisPratinjauUploadPerforma');
+      var dataUploadPerforma = [];
+      var barisUploadPerforma = [];
 
       function tanggalHariIniIso() {
         var kini = new Date();
@@ -5489,293 +5519,204 @@
         performaKontenNama.hidden = true;
         formPerformaKonten.hidden = true;
         formPerformaMasal.hidden = false;
-        performaKontenTitle.textContent = 'Catat performa masal';
-        while (daftarBarisPerformaMasal.firstChild) daftarBarisPerformaMasal.removeChild(daftarBarisPerformaMasal.firstChild);
-        tambahBarisPerformaMasal();
-        tambahBarisPerformaMasal();
+        performaKontenTitle.textContent = 'Unggah performa masal';
+        filePerformaMasal.value = '';
+        dataUploadPerforma = [];
+        barisUploadPerforma = [];
+        while (barisPratinjauUploadPerforma.firstChild) barisPratinjauUploadPerforma.removeChild(barisPratinjauUploadPerforma.firstChild);
+        pratinjauUploadPerforma.hidden = true;
+        statusUploadPerforma.className = 'performa-upload-status';
+        statusUploadPerforma.textContent = 'Pilih file Excel (.xlsx) atau CSV hasil ekspor Meta Ads.';
         gagalPerformaMasal('');
-        var tombolAwal = daftarBarisPerformaMasal.querySelector('.performa-pilih-btn');
-        if (tombolAwal) tombolAwal.focus();
+        simpanMasal.disabled = true;
+        filePerformaMasal.focus();
       }
 
-      function formatTanggalMulaiKonten(konten) {
-        return tanggalIsoDariTeks(String((konten.mulai && konten.mulai.teks) || '').slice(0, 10));
+      function kodeTanggalNamaKonten(nama) {
+        var cocok = String(nama || '').trim().match(/^(\d{2})(\d{2})(\d{2})(?:\D|$)/);
+        if (!cocok) return '';
+        var hari = Number(cocok[1]);
+        var bulan = Number(cocok[2]);
+        var tahun = 2000 + Number(cocok[3]);
+        var tanggal = new Date(Date.UTC(tahun, bulan - 1, hari));
+        if (tanggal.getUTCFullYear() !== tahun || tanggal.getUTCMonth() !== bulan - 1 || tanggal.getUTCDate() !== hari) return '';
+        return tahun + '-' + ('0' + bulan).slice(-2) + '-' + ('0' + hari).slice(-2);
       }
 
-      function aturTanggalBarisMasal(baris) {
-        var pilih = baris.querySelector('select');
-        var tanggal = baris.querySelector('input[type="date"]');
-        var konten = null;
-        var semua = semuaKonten();
-        for (var i = 0; i < semua.length; i++) {
-          if (String(semua[i].id) === String(pilih.value)) { konten = semua[i]; break; }
-        }
-        var hariIni = tanggalHariIniIso();
-        tanggal.min = konten ? formatTanggalMulaiKonten(konten) : '';
-        tanggal.max = hariIni;
-        if (!tanggal.value || (tanggal.min && tanggal.value < tanggal.min)) tanggal.value = tanggal.min || hariIni;
+      function namaKontenTanpaTanggal(nama) {
+        return String(nama || '').trim().replace(/^\d{6}\s*[-:]?\s*/, '').trim();
       }
 
-      function tambahBarisPerformaMasal() {
-        var baris = el('div', 'performa-masal-row');
-        var kepala = el('div', 'performa-masal-row-head');
-        var judul = el('span', 'performa-masal-row-title');
-        var hapus = el('button', 'performa-masal-hapus', 'Hapus');
-        hapus.type = 'button';
-        hapus.addEventListener('click', function () {
-          if (daftarBarisPerformaMasal.children.length <= 2) return;
-          daftarBarisPerformaMasal.removeChild(baris);
-          rapikanNomorBarisMasal();
-        });
-        kepala.appendChild(judul);
-        kepala.appendChild(hapus);
-        baris.appendChild(kepala);
-
-        var labelKonten = el('label', 'field', 'Konten');
-        var pilih = document.createElement('select');
-        pilih.className = 'performa-pilih-select';
-        pilih.tabIndex = -1;
-        pilih.setAttribute('aria-hidden', 'true');
-        var kosong = document.createElement('option');
-        kosong.value = '';
-        kosong.textContent = 'Pilih konten';
-        pilih.appendChild(kosong);
-
-        var semua = semuaKonten().filter(function (k) { return k.id; });
-        var grup = [];
-        var peta = Object.create(null);
-        semua.forEach(function (k) {
-          var namaProduk = String(k.produk || 'Produk tanpa nama').trim() || 'Produk tanpa nama';
-          var kunci = namaProduk.toLowerCase();
-          if (!peta[kunci]) {
-            peta[kunci] = document.createElement('optgroup');
-            peta[kunci].label = namaProduk;
-            grup.push(peta[kunci]);
-          }
-          var opsi = document.createElement('option');
-          opsi.value = String(k.id);
-          opsi.textContent = k.nama || k.id;
-          peta[kunci].appendChild(opsi);
-        });
-        grup.forEach(function (optgroup) { pilih.appendChild(optgroup); });
-
-        var picker = el('div', 'performa-pilih performa-pilih-masal');
-        var tombol = el('button', 'performa-pilih-btn');
-        tombol.type = 'button';
-        tombol.setAttribute('aria-haspopup', 'listbox');
-        tombol.setAttribute('aria-expanded', 'false');
-        var nilaiTombol = el('span', 'performa-pilih-btn-teks is-kosong', 'Pilih konten\u2026');
-        tombol.appendChild(nilaiTombol);
-        tombol.appendChild(el('span', 'performa-pilih-caret', '\u2304'));
-
-        var pop = el('div', 'performa-pilih-pop');
-        pop.hidden = true;
-        pop.id = 'performa-masal-pop-' + (++hitungIdPickerMasal);
-        tombol.setAttribute('aria-controls', pop.id);
-        var cari = document.createElement('input');
-        cari.type = 'search';
-        cari.className = 'performa-pilih-cari';
-        cari.placeholder = 'Cari produk atau konten\u2026';
-        cari.setAttribute('aria-label', 'Cari produk atau konten');
-        var bungkusCari = el('div', 'performa-pilih-cari-wrap');
-        bungkusCari.appendChild(cari);
-        pop.appendChild(bungkusCari);
-        var daftar = el('div', 'performa-pilih-list');
-        daftar.setAttribute('role', 'listbox');
-        var statusKosong = el('p', 'performa-pilih-kosong', 'Tidak ada produk atau konten yang cocok.');
-        statusKosong.hidden = true;
-
-        function sinkronkanNilaiPicker() {
-          var terpilih = semua.filter(function (k) { return String(k.id) === String(pilih.value); })[0];
-          nilaiTombol.textContent = terpilih ? terpilih.nama + ' \u00B7 ' + terpilih.produk : 'Pilih konten\u2026';
-          nilaiTombol.classList.toggle('is-kosong', !terpilih);
-          Array.prototype.forEach.call(daftar.querySelectorAll('[data-id]'), function (opsi) {
-            opsi.setAttribute('aria-selected', opsi.getAttribute('data-id') === pilih.value ? 'true' : 'false');
-          });
-        }
-
-        function saringPicker() {
-          var kunci = cari.value.trim().toLowerCase();
-          var jumlah = 0;
-          Array.prototype.forEach.call(daftar.children, function (grupNode) {
-            var cocokProduk = !kunci || String(grupNode.getAttribute('data-produk')).indexOf(kunci) !== -1;
-            var isiGrup = grupNode.querySelector('.performa-produk-isi');
-            var tombolGrup = grupNode.querySelector('.performa-produk-kepala');
-            var cocok = 0;
-            Array.prototype.forEach.call(isiGrup.children, function (li) {
-              var tampil = cocokProduk || !kunci || String(li.getAttribute('data-nama-konten')).indexOf(kunci) !== -1;
-              li.hidden = !tampil;
-              if (tampil) cocok++;
-            });
-            grupNode.hidden = cocok === 0;
-            jumlah += cocok;
-            if (kunci && cocok) {
-              tombolGrup.setAttribute('aria-expanded', 'true');
-              isiGrup.hidden = false;
-            } else if (!kunci && tombolGrup.getAttribute('aria-expanded') !== 'true') {
-              isiGrup.hidden = true;
-            }
-          });
-          statusKosong.hidden = jumlah > 0;
-        }
-
-        var idPickerMasal = hitungIdPickerMasal;
-        grup.forEach(function (optgroup, indeks) {
-          var dataProduk = semua.filter(function (k) {
-            return (String(k.produk || '').trim() || 'Produk tanpa nama').toLowerCase() === optgroup.label.toLowerCase();
-          });
-          var grupNode = el('section', 'performa-produk-grup');
-          grupNode.setAttribute('data-produk', optgroup.label.toLowerCase());
-          grupNode.setAttribute('role', 'group');
-          grupNode.setAttribute('aria-label', optgroup.label);
-          var kepalaGrup = el('button', 'performa-produk-kepala');
-          kepalaGrup.type = 'button';
-          kepalaGrup.setAttribute('aria-expanded', 'false');
-          kepalaGrup.setAttribute('aria-controls', 'masal-' + idPickerMasal + '-' + indeks);
-          kepalaGrup.appendChild(el('span', 'performa-produk-panah', '\u25B8'));
-          kepalaGrup.appendChild(el('span', 'performa-produk-nama', optgroup.label));
-          kepalaGrup.appendChild(el('span', 'performa-produk-jumlah', dataProduk.length + ' konten'));
-          var isiGrup = el('ul', 'performa-produk-isi');
-          isiGrup.id = kepalaGrup.getAttribute('aria-controls');
-          isiGrup.setAttribute('role', 'group');
-          isiGrup.hidden = true;
-          dataProduk.forEach(function (k) {
-            var li = el('li');
-            li.setAttribute('data-nama-konten', String(k.nama || '').toLowerCase());
-            var opsiKonten = el('button', 'performa-produk-opsi', k.nama || k.id);
-            opsiKonten.type = 'button';
-            opsiKonten.setAttribute('role', 'option');
-            opsiKonten.setAttribute('aria-selected', 'false');
-            opsiKonten.setAttribute('data-id', String(k.id));
-            opsiKonten.addEventListener('click', function () {
-              pilih.value = String(k.id);
-              sinkronkanNilaiPicker();
-              tutupPicker();
-              aturTanggalBarisMasal(baris);
-              tombol.focus();
-            });
-            li.appendChild(opsiKonten);
-            isiGrup.appendChild(li);
-          });
-          kepalaGrup.addEventListener('click', function () {
-            var buka = kepalaGrup.getAttribute('aria-expanded') !== 'true';
-            kepalaGrup.setAttribute('aria-expanded', buka ? 'true' : 'false');
-            isiGrup.hidden = !buka;
-          });
-          grupNode.appendChild(kepalaGrup);
-          grupNode.appendChild(isiGrup);
-          daftar.appendChild(grupNode);
-        });
-
-        function tutupPicker() {
-          pop.hidden = true;
-          tombol.setAttribute('aria-expanded', 'false');
-        }
-        tombol.addEventListener('click', function () {
-          pop.hidden = !pop.hidden;
-          tombol.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
-          if (!pop.hidden) {
-            cari.value = '';
-            saringPicker();
-            cari.focus();
-          }
-        });
-        cari.addEventListener('input', saringPicker);
-        pilih.addEventListener('change', function () {
-          sinkronkanNilaiPicker();
-          aturTanggalBarisMasal(baris);
-        });
-        pop.appendChild(daftar);
-        pop.appendChild(statusKosong);
-        picker.appendChild(tombol);
-        picker.appendChild(pop);
-        picker.appendChild(pilih);
-        labelKonten.appendChild(picker);
-        baris.appendChild(labelKonten);
-
-        var medan = el('div', 'performa-masal-medan');
-        var labelTanggal = el('label', 'field', 'Tanggal catatan');
-        var inputTanggal = document.createElement('input');
-        inputTanggal.type = 'date';
-        inputTanggal.required = true;
-        inputTanggal.max = tanggalHariIniIso();
-        inputTanggal.value = tanggalHariIniIso();
-        labelTanggal.appendChild(inputTanggal);
-        medan.appendChild(labelTanggal);
-        baris.appendChild(medan);
-
-        var angka = el('div', 'performa-masal-angka');
-        [['Lead', 'lead'], ['Paid', 'paid'], ['Biaya (Rp)', 'biaya']].forEach(function (item) {
-          var label = el('label', 'field', item[0]);
-          var input = document.createElement('input');
-          input.type = 'number';
-          input.min = '0';
-          input.step = '1';
-          input.inputMode = 'numeric';
-          input.placeholder = '0';
-          input.value = '0';
-          input.setAttribute('data-metrik', item[1]);
-          label.appendChild(input);
-          angka.appendChild(label);
-        });
-        baris.appendChild(angka);
-        daftarBarisPerformaMasal.appendChild(baris);
-        rapikanNomorBarisMasal();
+      function statusProsesFileUpload(pesan, jenis) {
+        statusUploadPerforma.textContent = pesan;
+        statusUploadPerforma.className = 'performa-upload-status' + (jenis ? ' is-' + jenis : '');
       }
 
-      function rapikanNomorBarisMasal() {
-        Array.prototype.forEach.call(daftarBarisPerformaMasal.children, function (baris, index) {
-          baris.querySelector('.performa-masal-row-title').textContent = 'Catatan ' + (index + 1);
-          baris.querySelector('.performa-masal-hapus').disabled = daftarBarisPerformaMasal.children.length <= 2;
+      function cocokkanBarisMeta(row) {
+        var kodeTanggal = kodeTanggalNamaKonten(row.nama);
+        if (!kodeTanggal) return [];
+        var namaIklan = namaKontenTanpaTanggal(row.nama);
+        return semuaKonten().filter(function (konten) {
+          if (!konten.id) return false;
+          var tanggalSumber = kodeTanggalNamaKonten(konten.nama) ||
+            tanggalIsoDariTeks(String((konten.mulai && konten.mulai.teks) || '').slice(0, 10));
+          return tanggalSumber === kodeTanggal;
+        }).map(function (konten) {
+          return { konten: konten, skor: kemiripanNama(namaIklan, namaKontenTanpaTanggal(konten.nama)) };
+        }).sort(function (a, b) { return b.skor - a.skor; });
+      }
+
+      function renderPratinjauUploadPerforma(rows) {
+        barisUploadPerforma = rows.map(function (row) {
+          var kandidat = cocokkanBarisMeta(row);
+          var top = kandidat[0];
+          var unik = top && top.skor >= AMBANG_MIRIP && (!kandidat[1] || top.skor - kandidat[1].skor > 0.03);
+          return {
+            tanggal: row.tanggal,
+            nama: row.nama,
+            lead: row.lead,
+            biaya: row.biaya,
+            kandidat: kandidat.slice(0, 8),
+            contentId: unik ? top.konten.id : '',
+            masalah: !kodeTanggalNamaKonten(row.nama) ? 'Tanggal di nama konten tidak terbaca (format ddMMyy).' :
+              (!row.tanggal ? 'Tanggal laporan kolom A tidak terbaca.' :
+                (row.lead === null || row.biaya === null ? 'Lead atau pengeluaran bukan angka yang valid.' :
+                  (!kandidat.length || !top || top.skor < AMBANG_MIRIP ? 'Tidak ada nama konten yang cukup mirip pada tanggal tersebut.' :
+                    (!unik ? 'Ada beberapa konten yang cocok; pilih yang benar.' : ''))))
+          };
         });
+
+        while (barisPratinjauUploadPerforma.firstChild) barisPratinjauUploadPerforma.removeChild(barisPratinjauUploadPerforma.firstChild);
+        barisUploadPerforma.forEach(function (isi, index) {
+          var tr = document.createElement('tr');
+          tr.className = isi.contentId && isi.tanggal && isi.lead !== null && isi.biaya !== null ? 'is-cocok' : 'is-masalah';
+          var nama = el('td', null, isi.nama || 'Nama kosong');
+          nama.title = isi.masalah || '';
+          var pilihCell = el('td');
+          var pilih = document.createElement('select');
+          pilih.setAttribute('aria-label', 'Pilih pasangan konten untuk baris ' + (index + 2));
+          var opsiKosong = document.createElement('option');
+          opsiKosong.value = '';
+          opsiKosong.textContent = isi.masalah || 'Pilih konten';
+          pilih.appendChild(opsiKosong);
+          isi.kandidat.forEach(function (kandidat) {
+            var opsi = document.createElement('option');
+            opsi.value = kandidat.konten.id;
+            opsi.textContent = kandidat.konten.nama + ' (' + Math.round(kandidat.skor * 100) + '%)';
+            pilih.appendChild(opsi);
+          });
+          pilih.value = isi.contentId || '';
+          pilih.addEventListener('change', function () {
+            barisUploadPerforma[index].contentId = pilih.value;
+            barisUploadPerforma[index].masalah = pilih.value ? '' : 'Pilih konten yang cocok.';
+            tr.className = pilih.value && isi.tanggal && isi.lead !== null && isi.biaya !== null ? 'is-cocok' : 'is-masalah';
+            perbaruiStatusUploadPerforma();
+          });
+          pilihCell.appendChild(pilih);
+          tr.appendChild(el('td', null, isi.tanggal || 'Tanggal kosong'));
+          tr.appendChild(nama);
+          tr.appendChild(pilihCell);
+          tr.appendChild(el('td', null, isi.lead === null ? '—' : String(isi.lead)));
+          tr.appendChild(el('td', null, isi.biaya === null ? '—' : formatRupiah(isi.biaya)));
+          barisPratinjauUploadPerforma.appendChild(tr);
+        });
+        ringkasanUploadPerforma.textContent = rows.length + ' baris terbaca. Periksa setiap pasangan konten sebelum menyimpan.';
+        pratinjauUploadPerforma.hidden = false;
+        perbaruiStatusUploadPerforma();
+      }
+
+      function perbaruiStatusUploadPerforma() {
+        var belumCocok = barisUploadPerforma.filter(function (row) {
+          return !row.contentId || row.lead === null || row.biaya === null;
+        }).length;
+        var tanggalSalah = barisUploadPerforma.filter(function (row) {
+          if (!row.contentId) return false;
+          var konten = semuaKonten().filter(function (k) { return String(k.id) === String(row.contentId); })[0];
+          var mulai = konten && konten.mulai && konten.mulai.teks
+            ? tanggalIsoDariTeks(String(konten.mulai.teks).slice(0, 10)) : '';
+          return !row.tanggal || row.tanggal > tanggalHariIniIso() || (mulai && row.tanggal < mulai);
+        }).length;
+        var invalid = belumCocok + tanggalSalah;
+        var cocokOtomatis = barisUploadPerforma.filter(function (row) {
+          return !!row.contentId && row.lead !== null && row.biaya !== null;
+        }).length;
+        ringkasanUploadPerforma.textContent = barisUploadPerforma.length + ' baris terbaca · ' + cocokOtomatis +
+          ' siap dipasangkan · ' + invalid + ' perlu diperiksa.';
+        simpanMasal.disabled = !barisUploadPerforma.length || invalid > 0;
+        if (invalid) {
+          statusProsesFileUpload(invalid + ' baris perlu diperiksa. Tanggal catatan harus terisi, tidak melewati hari ini, dan tidak lebih awal dari tanggal konten mulai diproses.', 'error');
+        } else if (barisUploadPerforma.length) {
+          statusProsesFileUpload('Pratinjau siap. Paid akan dicatat 0; catatan dengan konten dan tanggal yang sama akan dijumlahkan.', 'siap');
+        }
+      }
+
+      function bacaFilePerformaMasal(file) {
+        if (!file) return;
+        if (!/\.(xlsx|csv)$/i.test(file.name)) {
+          statusProsesFileUpload('Format tidak didukung. Pilih file .xlsx atau .csv.', 'error');
+          return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          statusProsesFileUpload('Ukuran file melebihi batas 10 MB.', 'error');
+          return;
+        }
+        statusProsesFileUpload('Membaca file dan mencocokkan nama konten…');
+        simpanMasal.disabled = true;
+        performaMasalError.hidden = true;
+        pratinjauUploadPerforma.hidden = true;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var base64 = String(reader.result || '').split(',')[1] || '';
+          google.script.run
+            .withSuccessHandler(function (result) {
+              if (!result || !result.ok) {
+                statusProsesFileUpload((result && result.message) || 'File tidak dapat dibaca.', 'error');
+                return;
+              }
+              dataUploadPerforma = result.rows || [];
+              if (!dataUploadPerforma.length) {
+                statusProsesFileUpload('Tidak ada baris data yang bisa dibaca dari file.', 'error');
+                return;
+              }
+              renderPratinjauUploadPerforma(dataUploadPerforma);
+            })
+            .withFailureHandler(function (error) {
+              statusProsesFileUpload((error && error.message) || 'Gagal membaca file Meta Ads.', 'error');
+            })
+            .bacaFileMetaAds(file.name, base64);
+        };
+        reader.onerror = function () { statusProsesFileUpload('Browser gagal membaca file.', 'error'); };
+        reader.readAsDataURL(file);
       }
 
       function gagalPerformaMasal(pesan) {
         simpanMasal.disabled = false;
-        simpanMasal.textContent = 'Simpan semua';
+        simpanMasal.textContent = 'Unggah & simpan';
         performaMasalError.textContent = pesan || '';
         performaMasalError.hidden = !pesan;
       }
 
       function simpanPerformaMasal() {
-        var baris = Array.prototype.slice.call(daftarBarisPerformaMasal.children);
-        if (baris.length < 2) {
-          gagalPerformaMasal('Tambahkan setidaknya dua baris catatan.');
+        if (!barisUploadPerforma.length || barisUploadPerforma.some(function (row) { return !row.contentId; })) {
+          gagalPerformaMasal('Pastikan setiap baris laporan sudah dipasangkan dengan konten yang benar.');
           return null;
         }
         var semua = semuaKonten();
-        var dataKonten = Object.create(null);
-        semua.forEach(function (k) { dataKonten[String(k.id)] = k; });
-        var totals = Object.create(null);
         var daftar = [];
-        var hariIni = tanggalHariIniIso();
-
-        for (var i = 0; i < baris.length; i++) {
-          var row = baris[i];
-          var id = row.querySelector('select').value;
-          var tanggal = row.querySelector('input[type="date"]').value;
-          var lead = angkaInputHarian(row.querySelector('[data-metrik="lead"]').value);
-          var paid = angkaInputHarian(row.querySelector('[data-metrik="paid"]').value);
-          var biaya = angkaInputHarian(row.querySelector('[data-metrik="biaya"]').value);
-          var konten = dataKonten[id];
-          if (!konten) { gagalPerformaMasal('Baris ' + (i + 1) + ': pilih konten.'); return null; }
-          if (!tanggal) { gagalPerformaMasal('Baris ' + (i + 1) + ': tanggal catatan wajib diisi.'); return null; }
-          var minimal = formatTanggalMulaiKonten(konten);
-          if (minimal && tanggal < minimal) { gagalPerformaMasal('Baris ' + (i + 1) + ': tanggal catatan lebih awal dari tanggal konten dibuat.'); return null; }
-          if (tanggal > hariIni) { gagalPerformaMasal('Baris ' + (i + 1) + ': tanggal catatan tidak boleh melewati hari ini.'); return null; }
-          if (lead === null || paid === null || biaya === null) { gagalPerformaMasal('Baris ' + (i + 1) + ': lead, paid, dan biaya harus bilangan bulat 0 atau lebih.'); return null; }
-          if (!totals[id]) totals[id] = { lead: angkaKonten(konten.lead), paid: angkaKonten(konten.paid) };
-          totals[id].lead += lead;
-          totals[id].paid += paid;
-          daftar.push({ contentId: id, tanggal: tanggal, lead: lead, paid: paid, biaya: biaya });
-        }
-
-        var ids = Object.keys(totals);
-        for (var j = 0; j < ids.length; j++) {
-          if (totals[ids[j]].paid > totals[ids[j]].lead) {
-            gagalPerformaMasal('Total paid tidak boleh melebihi total lead untuk konten ' + (dataKonten[ids[j]].nama || ids[j]) + '.');
+        for (var i = 0; i < barisUploadPerforma.length; i++) {
+          var row = barisUploadPerforma[i];
+          var konten = semua.filter(function (k) { return String(k.id) === String(row.contentId); })[0];
+          var mulai = konten && konten.mulai && konten.mulai.teks
+            ? tanggalIsoDariTeks(String(konten.mulai.teks).slice(0, 10)) : '';
+          if (!konten || !row.tanggal || row.tanggal > tanggalHariIniIso() || (mulai && row.tanggal < mulai)) {
+            gagalPerformaMasal('Tanggal pada baris ' + (i + 2) + ' tidak sesuai tanggal mulai konten atau melewati hari ini.');
             return null;
           }
+          if (row.lead === null || row.biaya === null) {
+            gagalPerformaMasal('Lead atau pengeluaran pada baris ' + (i + 2) + ' tidak valid.');
+            return null;
+          }
+          daftar.push({ contentId: row.contentId, tanggal: row.tanggal, lead: row.lead, paid: 0, biaya: row.biaya });
         }
         gagalPerformaMasal('');
         return daftar;
@@ -7305,8 +7246,8 @@
       document.getElementById('kembaliModePerforma').addEventListener('click', kembaliKePilihanModePerforma);
       document.getElementById('kembaliModeMasal').addEventListener('click', kembaliKePilihanModePerforma);
       document.getElementById('batalModeMasal').addEventListener('click', tutupPerformaKontenModal);
-      document.getElementById('tambahBarisPerformaMasal').addEventListener('click', function () {
-        tambahBarisPerformaMasal();
+      filePerformaMasal.addEventListener('change', function () {
+        bacaFilePerformaMasal(filePerformaMasal.files && filePerformaMasal.files[0]);
       });
       performaPilihKontenBtn.addEventListener('click', function () {
         if (performaPilihKontenPop.hidden) bukaPilihanKontenPerforma();
