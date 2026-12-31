@@ -757,6 +757,52 @@
       border-color: var(--ink);
     }
 
+    /* Tautan referensi ditampilkan per jenis (produk/konten) sebagai chip
+       menyamping yang bisa digeser */
+    .tautan-kelompok {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+      min-width: 0;
+    }
+
+    .tautan-grup { min-width: 0; }
+
+    .tautan-grup-label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .tautan-chip-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tautan-chip {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: #fff;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .tautan-chip::after { content: "\2197"; margin-left: 4px; }
+    .tautan-chip:hover { border-color: var(--ink); }
+
+    .dup-kartu .tautan-kelompok { margin-top: 4px; }
+
     .field .tautan-tambah {
       display: inline-block;
       width: auto;
@@ -1180,14 +1226,6 @@
       overflow: visible;
       text-overflow: clip;
     }
-
-    .dup-kartu-ref {
-      align-self: flex-start;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .dup-kartu-ref:hover { color: var(--ink); }
 
     .card-foot {
       display: flex;
@@ -3442,14 +3480,33 @@
           .filter(function (tautan) { return /^https?:\/\//i.test(tautan); });
       }
 
-      function tambahLinkReferensi(wadah, label, daftar) {
-        daftar.forEach(function (tautan, i) {
-          var link = el('a', 'stat-link', daftar.length > 1 ? label + ' ' + (i + 1) : label);
-          link.href = tautan;
-          link.target = '_blank';
-          link.rel = 'noopener';
-          wadah.appendChild(link);
+      // Kelompok tautan referensi: produk dan konten dipisah, tiap kelompok
+      // berupa strip chip menyamping yang bisa digeser. null bila kosong.
+      function buatGrupTautan(item, varian) {
+        var wadah = el('div', 'tautan-kelompok' + (varian ? ' ' + varian : ''));
+        [
+          { jenis: 'produk', label: 'Referensi produk' },
+          { jenis: 'konten', label: 'Referensi konten' }
+        ].forEach(function (def) {
+          var daftar = daftarTautan(item, def.jenis);
+          if (!daftar.length) return;
+
+          var blok = el('div', 'tautan-grup');
+          blok.appendChild(el('span', 'tautan-grup-label', def.label));
+
+          var jalur = el('div', 'tautan-chip-scroll');
+          daftar.forEach(function (tautan, i) {
+            var chip = el('a', 'tautan-chip', def.label + (daftar.length > 1 ? ' ' + (i + 1) : ''));
+            chip.href = tautan;
+            chip.target = '_blank';
+            chip.rel = 'noopener';
+            chip.title = tautan;
+            jalur.appendChild(chip);
+          });
+          blok.appendChild(jalur);
+          wadah.appendChild(blok);
         });
+        return wadah.childNodes.length ? wadah : null;
       }
 
       function pillLabel(daysLeft) {
@@ -4181,10 +4238,10 @@
           stats.appendChild(jumlahBtn);
         }
 
-        tambahLinkReferensi(stats, 'Buka referensi produk', daftarTautan(item, 'produk'));
-        tambahLinkReferensi(stats, 'Buka referensi konten', daftarTautan(item, 'konten'));
-
         if (stats.childNodes.length) section.appendChild(stats);
+
+        var refsRincian = buatGrupTautan(item);
+        if (refsRincian) section.appendChild(refsRincian);
 
         if (item.konsep) section.appendChild(detailBlock('Konsep yang diminta', item.konsep));
 
@@ -4380,22 +4437,11 @@
         if (item.jumlah) fields.appendChild(fieldSpan('Jumlah', item.jumlah));
         if (item.lokasi) fields.appendChild(fieldSpan('Lokasi', item.lokasi));
 
-        daftarTautan(item, 'produk').forEach(function (tautan, i, semua) {
-          var link = el('a', null, 'Referensi produk' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' ↗');
-          link.href = tautan;
-          link.target = '_blank';
-          link.rel = 'noopener';
-          fields.appendChild(link);
-        });
-        daftarTautan(item, 'konten').forEach(function (tautan, i, semua) {
-          var link = el('a', null, 'Referensi konten' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' ↗');
-          link.href = tautan;
-          link.target = '_blank';
-          link.rel = 'noopener';
-          fields.appendChild(link);
-        });
-
         if (fields.childNodes.length) li.appendChild(fields);
+
+        var refsDaftar = buatGrupTautan(item);
+        if (refsDaftar) li.appendChild(refsDaftar);
+
         return li;
       }
 
@@ -6935,20 +6981,8 @@
         orang.appendChild(orangCard('Petugas', item.handleBy, IKON_PETUGAS));
         kartu.appendChild(orang);
 
-        daftarTautan(item, 'produk').forEach(function (tautan, i, semua) {
-          var ref = el('a', 'dup-kartu-ref', 'Referensi produk' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' \u2197');
-          ref.href = tautan;
-          ref.target = '_blank';
-          ref.rel = 'noopener';
-          kartu.appendChild(ref);
-        });
-        daftarTautan(item, 'konten').forEach(function (tautan, i, semua) {
-          var ref = el('a', 'dup-kartu-ref', 'Referensi konten' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' \u2197');
-          ref.href = tautan;
-          ref.target = '_blank';
-          ref.rel = 'noopener';
-          kartu.appendChild(ref);
-        });
+        var refsDuplikat = buatGrupTautan(item, 'dup');
+        if (refsDuplikat) kartu.appendChild(refsDuplikat);
 
         duplikatKartu.appendChild(kartu);
       }
