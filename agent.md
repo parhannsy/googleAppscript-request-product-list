@@ -11,8 +11,9 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   `Kode.js` (`SHEET_PERMINTAAN`, `BARIS_AWAL_DATA`, `KOLOM`, `KOLOM_AKHIR`, `STATUS_KONTEN`).
   Jangan menulis indeks kolom langsung di fungsi atau di HTML — ubah konstanta itu.
 - Kontrak data server → halaman: `{ ok, items: [...] }` dengan field
-  `nama, tenggat, daysLeft, referensi, konsep, jumlah, status, lokasi, peminta, handleBy,
-  handledAt, processingAt, successAt, urgent, berulang, baris`.
+  `nama, tenggat, daysLeft, referensiProduk, referensiKonten, konsep, jumlah, status, lokasi,
+  peminta, handleBy, handledAt, processingAt, successAt, urgent, berulang, baris`.
+  `referensiProduk`/`referensiKonten` = array tautan dari kolom C.
   `handledAt`/`processingAt`/`successAt` = `null` atau `{ teks: "dd/MM/yyyy HH:mm", ms }`.
   Jika menambah kolom, ubah `KOLOM`, `getPermintaan`, lalu `renderItem`/`isiRincian`
   di `Index.html`.
@@ -52,7 +53,12 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   menentukan: lebih cepat dari batas tingkat itu (`BATAS_WAKTU_TINGKAT`) naik satu tingkat
   (maks Winning banget), lebih lambat = **Anggeran**. Aturan arah ini hanya untuk dimensi
   waktu. Data belum lengkap = **Belum dinilai**.
-- Referensi hanya dirender sebagai tautan bila diawali `http://` atau `https://`.
+- Kolom C menyimpan dua kelompok tautan dalam satu sel: `produk: [url],[url]; konten: [url]`
+  (array bertanda, tetap 1 kolom). Server menulisnya lewat `formatReferensiSel()` dan membacanya
+  lewat `bacaReferensiSel()`; data lama berupa URL biasa dibaca sebagai referensi produk.
+  Form menampilkan dua daftar input (produk wajib diisi bila ada, konten opsional); tombol
+  `+ Tambah tautan referensi produk/konten` menambah input. Referensi hanya dirender sebagai
+  tautan bila diawali `http://` atau `https://`.
 - Status konten: `Belum`, `Proses`, `Sudah` (`rapikanStatus` menyamakan kapitalisasi).
 - Kolom N `isUrgent` hanya berisi boolean (`bacaBoolean` menerima `true`/`TRUE`/`ya`/`1`/`v`).
   Permintaan urgent boleh tanpa tenggat (sel B kosong), selalu diurutkan paling atas oleh
@@ -66,7 +72,7 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   (created_at berikutnya) dalam bentuk `{ teks, ms }` untuk baris pelacakan aktivitas
   `Sudah pernah dibuat` / `Kembali diminta untuk dibuat` (`daftarAktivitas`).
 - Gerbang duplikat form **Produk baru** ada di klien: `cariPermintaanKembar()` (nama **mirip**
-  via `kemiripanNama`/`diceBigram` dengan `AMBANG_MIRIP` 0,66, link via `kunciReferensi`)
+  via `kemiripanNama`/`diceBigram` dengan `AMBANG_MIRIP` 0,66, tautan produk via `kunciReferensi`/`adaTautanSama`)
   memunculkan `#overlayDuplikat` berisi kartu
   permintaan lama, dengan pilihan **Batalkan permintaan** atau **Produk ini berbeda**.
   Pilihan berbeda wajib mengisi link referensi; link yang sama = produk sama (permintaan

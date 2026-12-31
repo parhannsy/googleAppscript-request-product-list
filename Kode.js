@@ -103,15 +103,15 @@ function getPermintaan(mode) {
       daysLeft = Math.round((Date.parse(iso + "T00:00:00Z") - todayMs) / 86400000);
     }
 
-    // Hanya URL http/https yang dijadikan tautan
-    const referensiRaw = String(displays[r][KOLOM.referensi - 1]).trim();
-    const referensi = /^https?:\/\//i.test(referensiRaw) ? referensiRaw : "";
+    // Kolom C berisi array tautan bertanda: produk: [..],[..]; konten: [..]
+    const referensi = bacaReferensiSel(displays[r][KOLOM.referensi - 1]);
 
     items.push({
       nama: nama,
       tenggat: tenggat,
       daysLeft: daysLeft,
-      referensi: referensi,
+      referensiProduk: referensi.produk,
+      referensiKonten: referensi.konten,
       konsep: String(displays[r][KOLOM.konsep - 1]).trim(),
       jumlah: String(displays[r][KOLOM.jumlah - 1]).trim(),
       status: rapikanStatus(displays[r][KOLOM.status - 1]),
@@ -412,6 +412,75 @@ function keTanggal(nilai) {
 }
 
 
+// ===== REFERENSI (TAUTAN) =====
+// Kolom C menyimpan dua kelompok tautan dalam satu sel:
+//   produk: [https://a],[https://b]; konten: [https://c]
+// Data lama berupa URL biasa dibaca sebagai referensi produk.
+function pecahArrayTautan(teks) {
+  const mentah = String(teks || "").trim();
+  if (mentah === "") return [];
+
+  const hasil = [];
+  const pola = /\[([^\]]*)\]/g;
+  let cocok;
+  while ((cocok = pola.exec(mentah)) !== null) {
+    const isi = String(cocok[1] || "").trim();
+    if (isi !== "") hasil.push(isi);
+  }
+  if (hasil.length) return hasil;
+  if (/\[[^\]]*\]/.test(mentah)) return [];
+
+  // Tanpa tanda kurung: data lama, pisahkan per koma/baris
+  return mentah
+    .split(/[\r\n,]+/)
+    .map(function (bagian) { return bagian.trim(); })
+    .filter(function (bagian) { return bagian !== ""; });
+}
+
+function bacaReferensiSel(teks) {
+  const mentah = String(teks || "").trim();
+  const hasil = { produk: [], konten: [] };
+  if (mentah === "") return hasil;
+
+  const cocok = mentah.match(/^\s*produk\s*:\s*([\s\S]*?)(?:;\s*konten\s*:\s*([\s\S]*))?$/i);
+  if (cocok) {
+    hasil.produk = pecahArrayTautan(cocok[1]);
+    hasil.konten = pecahArrayTautan(cocok[2] || "");
+    return hasil;
+  }
+
+  hasil.produk = pecahArrayTautan(mentah);
+  return hasil;
+}
+
+function daftarTautanUnik(nilai) {
+  const sumber = Array.isArray(nilai) ? nilai : (nilai == null ? [] : [nilai]);
+  const hasil = [];
+  const dilihat = {};
+  sumber.forEach(function (satu) {
+    const isi = String(satu == null ? "" : satu).trim();
+    if (isi === "") return;
+    const kunci = isi.toLowerCase();
+    if (dilihat[kunci]) return;
+    dilihat[kunci] = true;
+    hasil.push(isi);
+  });
+  return hasil;
+}
+
+function formatReferensiSel(produk, konten) {
+  const p = daftarTautanUnik(produk);
+  const k = daftarTautanUnik(konten);
+  if (!p.length && !k.length) return "";
+
+  const keArray = function (daftar) {
+    return daftar.map(function (tautan) { return "[" + tautan + "]"; }).join(",");
+  };
+
+  return "produk: " + (p.length ? keArray(p) : "[]") + "; konten: " + (k.length ? keArray(k) : "[]");
+}
+
+
 // ===== TAMBAH PERMINTAAN DARI WEB APP =====
 
 // Pilihan advertiser pemohon (kolom H). Selain ini lewat opsi "Lainnya".
@@ -469,7 +538,10 @@ function tambahPermintaan(data) {
     return { ok: false, message: "Kuantitas konten harus angka 1 sampai 6." };
   }
 
-  const referensi = String((data && data.referensi) || "").trim();
+  const referensi = formatReferensiSel(
+    data && data.referensiProduk,
+    data && data.referensiKonten
+  );
 
   // Peminta tetap disimpan huruf kecil sesuai daftar; selain itu disimpan apa adanya
   const pemintaInput = String((data && data.peminta) || "").trim();
@@ -586,7 +658,10 @@ function ubahPermintaan(data) {
     return { ok: false, message: "Kuantitas konten harus angka 1 sampai 6." };
   }
 
-  const referensi = String((data && data.referensi) || "").trim();
+  const referensi = formatReferensiSel(
+    data && data.referensiProduk,
+    data && data.referensiKonten
+  );
 
   // Peminta tetap disimpan huruf kecil sesuai daftar; selain itu disimpan apa adanya
   const pemintaInput = String((data && data.peminta) || "").trim();

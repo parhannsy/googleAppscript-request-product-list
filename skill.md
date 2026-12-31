@@ -96,7 +96,7 @@ Urutan pemeriksaan:
 3. Tanggal tenggat tampil tetapi tanpa pill sisa hari â†’ sel B tidak terbaca sebagai tanggal.
    `keTanggal()` sudah menerima Date, `dd/MM/yy`, `dd/MM/yyyy`, `yyyy-MM-dd`, dan teks tanggal lain;
    kalau tetap kosong, sel B benar-benar bukan tanggal (mis. `-`).
-4. Tautan referensi hilang â†’ sel C tidak diawali `http://` / `https://`.
+4. Tautan referensi hilang â†’ tidak ada isi `[...]` di kolom C atau tautan tidak diawali `http://` / `https://`; data lama berupa URL biasa tetap dibaca sebagai referensi produk.
 5. Isi baris tampak tidak cocok dengan sheet â†’ halaman memang **mengurutkan ulang**
    (sisa waktu lalu jumlah), jadi urutan tidak sama dengan sheet. Cek kecocokan lewat
    field `baris` (nomor baris asli) pada objek item. Jika semua isi bergeser satu baris,
@@ -130,7 +130,8 @@ di bawah baris terakhir agar tidak ada baris kosong di tengah.
 `dd/MM/yyyy HH:mm:ss`.
 - Field form: nama produk, konsep, satu baris `.field-row-tiga` berisi tenggat
 (`type="date"`) + ceklis **Urgent** (kolom tengah, `grid-template-columns: 1fr auto 1fr`)
-+ kuantitas (`type="number"` 1â€“6), URL referensi, advertiser pemohon. Di layar â‰¤520px
++ kuantitas (`type="number"` 1â€“6), dua daftar tautan referensi (produk dan konten opsional;
+masing-masing punya tombol `+ Tambah tautan referensi ...`), advertiser pemohon. Di layar â‰¤520px
 ketiganya ditumpuk. Status dan lokasi sengaja tidak ada di form (diisi manual), jadi
 server menulis status `Belum` dan lokasi kosong.
 - Ceklis `#urgent` memanggil `setUrgent(nyala)`: date picker dikosongkan + dinonaktifkan,
@@ -275,7 +276,8 @@ pada handler submit, lalu baca di `tambahPermintaan` sesuai konstanta `KOLOM`.
   tenggat + ceklis urgent + kuantitas (`.field-row-tiga`), referensi, peminta. Tenggat
   diprefill lewat `tanggalIsoDariTeks()` dan `min` memakai tanggal item bila lebih awal
   dari `tanggalMinimumLokal()` â€” jangan paksa H+2 untuk tanggal lama yang tinggal sehari.
-  Submit = `ubahPermintaan({ baris, nama, tenggat, referensi, konsep, jumlah, peminta, urgent })`.
+  Submit = `ubahPermintaan({ baris, nama, tenggat, referensiProduk, referensiKonten, konsep,
+  jumlah, peminta, urgent })`.
 - **Hapus** (`bukaHapusModal(item)`) hanya konfirmasi; `#submitHapus` memanggil
   `hapusPermintaan(item.baris)` lalu `tutupHapusModal()`, `tutupRincian()`, `load()`.
   Setelah `deleteRow`, nomor baris item lain bergeser â€” jangan menyimpan `baris` lama:

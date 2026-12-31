@@ -18,7 +18,7 @@ Data mulai baris 2. Baris 1 = judul kolom. 1 baris Aâ€“O = 1 data utuh.
 |-------|-----|---------|
 | A | Nama produk | Baris dengan A kosong tidak ditampilkan |
 | B | Tanggal tenggat pengerjaan | Acuan sisa hari (`daysLeft`); divalidasi minimal H+2 |
-| C | URL referensi produk | Hanya `http/https` yang dijadikan tautan |
+| C | Tautan referensi produk & konten | Format array bertanda: `produk: [url],[url]; konten: [url]`; data lama berupa URL biasa dibaca sebagai referensi produk. Hanya `http/https` yang dijadikan tautan |
 | D | Permintaan konsep khusus | teks bebas |
 | E | Jumlah konten yang diinginkan | teks/angka |
 | F | Status ketersediaan konten | `Belum`, `Proses`, `Sudah` |
@@ -66,7 +66,8 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
   `"semua"` (seluruh status, khusus halaman performa). Penyaringan dilakukan setelah
   `berulang`/riwayat dihitung dari seluruh baris, jadi badge tidak berubah. `produk` =
   nama unik seluruh data untuk dropdown produk lama (tanpa data utuh).
-  Item berisi `{ nama, tenggat, daysLeft, referensi, konsep, jumlah, status, lokasi, peminta, createdAt, handleBy, handledAt, processingAt, successAt, urgent, berulang, pernahDibuat, kembaliDiminta, baris }`.
+  Item berisi `{ nama, tenggat, daysLeft, referensiProduk, referensiKonten, konsep, jumlah, status, lokasi, peminta, createdAt, handleBy, handledAt, processingAt, successAt, urgent, berulang, pernahDibuat, kembaliDiminta, baris }`.
+  `referensiProduk` dan `referensiKonten` berupa array tautan hasil pemecahan kolom C.
   `berulang` = `true` bila ada baris lain dengan nama produk sama (tanpa beda besar/kecil
   huruf) yang `created_at`-nya lebih awal; dipakai untuk badge **R** (lihat di bawah).
   `baris` = nomor baris asli di sheet, praktis untuk mencocokkan item dengan baris spreadsheet.
@@ -633,3 +634,17 @@ kecocokannya lemah. Paid tambahan dikirim sebagai 0. Semua baris disimpan lewat
 `catatHarianKontenMasal`, jadi catatan pada tanggal dan konten yang sama dijumlahkan dan validasi
 tanggal tetap berlaku. Batas file 10 MB; parser XLSX memakai `Utilities.unzip`/`XmlService`,
 parser CSV memakai UTF-8.
+
+## Perubahan terbaru: referensi multi-tautan
+Satu permintaan kini dapat menyimpan banyak tautan referensi produk dan tautan referensi konten
+tanpa menambah kolom. Semua tautan ditulis di kolom C (referensi) dalam satu sel dengan penanda
+kelompok: `produk: [tautan1],[tautan2]; konten: [tautan1]`. Bila salah satu kelompok kosong
+ditulis `[]`; bila keduanya kosong sel dibiarkan kosong. Data lama berupa satu URL biasa tetap
+dibaca sebagai referensi produk (`bacaReferensiSel` di server). Form tambah dan edit punya dua
+daftar input (`#daftarReferensiProduk`, `#daftarReferensiKonten`; versi edit berawalan `edit`)
+dengan tombol tambah masing-masing; referensi konten opsional (boleh kosong). Server mengirim
+`referensiProduk` dan `referensiKonten` berupa array di item `getPermintaan`, form mengirim
+`referensiProduk`/`referensiKonten` ke `tambahPermintaan`/`ubahPermintaan`, dan semua tautan
+ditampilkan terpisah di sidebar, daftar, serta kartu gerbang duplikat (hanya tautan `http/https`
+yang dirender sebagai link). Gerbang duplikat membandingkan seluruh tautan produk
+(`adaTautanSama`).

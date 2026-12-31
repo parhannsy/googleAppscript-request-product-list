@@ -715,6 +715,67 @@
     /* Nilai produk disimpan di input hidden; jangan ikut tampil oleh gaya .field input */
     .field input[type="hidden"] { display: none; }
 
+    /* Daftar tautan referensi yang bisa ditambah */
+    .field-opsional { color: var(--faint); }
+
+    .tautan-daftar {
+      display: grid;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .field .tautan-baris {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field .tautan-baris input {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+      margin-top: 0;
+    }
+
+    .tautan-hapus {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tautan-hapus:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .field .tautan-tambah {
+      display: inline-block;
+      width: auto;
+      margin-top: 8px;
+      padding: 7px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .field .tautan-tambah:hover {
+      border-color: var(--ink);
+      background: var(--soft);
+    }
+
     .field-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -3031,9 +3092,16 @@
               <input type="number" name="jumlah" min="1" max="6" step="1" required placeholder="1-6">
             </label>
           </div>
-          <label class="field">URL referensi
-            <input name="referensi" placeholder="https://...">
-          </label>
+          <div class="field">
+            <span>Tautan referensi produk</span>
+            <div class="tautan-daftar" id="daftarReferensiProduk"></div>
+            <button type="button" class="tautan-tambah" id="tambahReferensiProduk">+ Tambah tautan referensi produk</button>
+          </div>
+          <div class="field">
+            <span>Tautan referensi konten <span class="field-opsional">(opsional)</span></span>
+            <div class="tautan-daftar" id="daftarReferensiKonten"></div>
+            <button type="button" class="tautan-tambah" id="tambahReferensiKonten">+ Tambah tautan referensi konten</button>
+          </div>
           <label class="field">Advertiser pemohon
             <select name="peminta" id="peminta">
               <option value="rendi">Rendi</option>
@@ -3205,9 +3273,16 @@
             </label>
           </div>
 
-          <label class="field">URL referensi
-            <input name="referensi" id="editReferensi" placeholder="https://...">
-          </label>
+          <div class="field">
+            <span>Tautan referensi produk</span>
+            <div class="tautan-daftar" id="editDaftarReferensiProduk"></div>
+            <button type="button" class="tautan-tambah" id="editTambahReferensiProduk">+ Tambah tautan referensi produk</button>
+          </div>
+          <div class="field">
+            <span>Tautan referensi konten <span class="field-opsional">(opsional)</span></span>
+            <div class="tautan-daftar" id="editDaftarReferensiKonten"></div>
+            <button type="button" class="tautan-tambah" id="editTambahReferensiKonten">+ Tambah tautan referensi konten</button>
+          </div>
           <label class="field">Advertiser pemohon
             <select name="peminta" id="editPeminta">
               <option value="">&mdash; Belum ada &mdash;</option>
@@ -3352,6 +3427,29 @@
         if (className) node.className = className;
         if (text != null) node.textContent = text;
         return node;
+      }
+
+      // Daftar tautan mentah dari item (format server: array produk & konten)
+      function daftarTautanMentah(item, jenis) {
+        var kunci = jenis === 'konten' ? 'referensiKonten' : 'referensiProduk';
+        return item && Array.isArray(item[kunci]) ? item[kunci] : [];
+      }
+
+      // Hanya tautan http/https yang dirender sebagai link
+      function daftarTautan(item, jenis) {
+        return daftarTautanMentah(item, jenis)
+          .map(function (tautan) { return String(tautan || '').trim(); })
+          .filter(function (tautan) { return /^https?:\/\//i.test(tautan); });
+      }
+
+      function tambahLinkReferensi(wadah, label, daftar) {
+        daftar.forEach(function (tautan, i) {
+          var link = el('a', 'stat-link', daftar.length > 1 ? label + ' ' + (i + 1) : label);
+          link.href = tautan;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          wadah.appendChild(link);
+        });
       }
 
       function pillLabel(daysLeft) {
@@ -4083,13 +4181,8 @@
           stats.appendChild(jumlahBtn);
         }
 
-        if (item.referensi) {
-          var link = el('a', 'stat-link', 'Buka referensi');
-          link.href = item.referensi;
-          link.target = '_blank';
-          link.rel = 'noopener';
-          stats.appendChild(link);
-        }
+        tambahLinkReferensi(stats, 'Buka referensi produk', daftarTautan(item, 'produk'));
+        tambahLinkReferensi(stats, 'Buka referensi konten', daftarTautan(item, 'konten'));
 
         if (stats.childNodes.length) section.appendChild(stats);
 
@@ -4287,13 +4380,20 @@
         if (item.jumlah) fields.appendChild(fieldSpan('Jumlah', item.jumlah));
         if (item.lokasi) fields.appendChild(fieldSpan('Lokasi', item.lokasi));
 
-        if (item.referensi) {
-          var link = el('a', null, 'Referensi ↗');
-          link.href = item.referensi;
+        daftarTautan(item, 'produk').forEach(function (tautan, i, semua) {
+          var link = el('a', null, 'Referensi produk' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' ↗');
+          link.href = tautan;
           link.target = '_blank';
           link.rel = 'noopener';
           fields.appendChild(link);
-        }
+        });
+        daftarTautan(item, 'konten').forEach(function (tautan, i, semua) {
+          var link = el('a', null, 'Referensi konten' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' ↗');
+          link.href = tautan;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          fields.appendChild(link);
+        });
 
         if (fields.childNodes.length) li.appendChild(fields);
         return li;
@@ -4318,7 +4418,10 @@
       // Gabungan semua teks satu baris data, untuk pencarian bebas
       function teksCari(item) {
         var bagian = [
-          item.nama, item.konsep, item.referensi, item.jumlah,
+          item.nama, item.konsep,
+          daftarTautanMentah(item, 'produk').join(' '),
+          daftarTautanMentah(item, 'konten').join(' '),
+          item.jumlah,
           item.status, item.lokasi, item.peminta, item.handleBy, item.tenggat,
           item.urgent ? 'dahulukan urgent' : ''
         ];
@@ -6238,6 +6341,75 @@
       var pemintaLainWrap = document.getElementById('pemintaLainWrap');
       var pemintaLain = document.getElementById('pemintaLain');
 
+      var daftarReferensiProduk = document.getElementById('daftarReferensiProduk');
+      var daftarReferensiKonten = document.getElementById('daftarReferensiKonten');
+      var tambahReferensiProduk = document.getElementById('tambahReferensiProduk');
+      var tambahReferensiKonten = document.getElementById('tambahReferensiKonten');
+
+      // ===== Input tautan referensi (bisa tambah banyak) =====
+
+      function buatBarisTautan(wadah, nilai, labelAria) {
+        var baris = el('div', 'tautan-baris');
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = 'https://...';
+        input.value = nilai || '';
+        input.setAttribute('aria-label', labelAria);
+
+        var hapus = el('button', 'tautan-hapus', '\u00D7');
+        hapus.type = 'button';
+        hapus.title = 'Hapus tautan ini';
+        hapus.setAttribute('aria-label', 'Hapus ' + labelAria.toLowerCase());
+        hapus.addEventListener('click', function () {
+          var semuaBaris = wadah.querySelectorAll('.tautan-baris');
+          if (semuaBaris.length <= 1) {
+            input.value = '';
+            input.focus();
+            return;
+          }
+          wadah.removeChild(baris);
+        });
+
+        baris.appendChild(input);
+        baris.appendChild(hapus);
+        wadah.appendChild(baris);
+        return input;
+      }
+
+      function isiTautanForm(wadah, daftar, labelDasar) {
+        while (wadah.firstChild) wadah.removeChild(wadah.firstChild);
+        var isi = Array.isArray(daftar) ? daftar : [];
+        if (!isi.length) isi = [''];
+        isi.forEach(function (nilai, i) {
+          buatBarisTautan(wadah, nilai, labelDasar + ' ' + (i + 1));
+        });
+      }
+
+      function kumpulkanTautan(wadah) {
+        var hasil = [];
+        Array.prototype.forEach.call(wadah.querySelectorAll('input'), function (input) {
+          var teks = input.value.trim();
+          if (teks) hasil.push(teks);
+        });
+        return hasil;
+      }
+
+      function aktifkanTambahTautan(tombol, wadah, labelDasar) {
+        tombol.addEventListener('click', function () {
+          var input = buatBarisTautan(
+            wadah,
+            '',
+            labelDasar + ' ' + (wadah.querySelectorAll('.tautan-baris').length + 1)
+          );
+          input.focus();
+        });
+      }
+
+      aktifkanTambahTautan(tambahReferensiProduk, daftarReferensiProduk, 'Tautan referensi produk');
+      aktifkanTambahTautan(tambahReferensiKonten, daftarReferensiKonten, 'Tautan referensi konten');
+      isiTautanForm(daftarReferensiProduk, [], 'Tautan referensi produk');
+      isiTautanForm(daftarReferensiKonten, [], 'Tautan referensi konten');
+
       var modalTitle = document.getElementById('modalTitle');
       var stepPilih = document.getElementById('stepPilih');
       var pilihBaru = document.getElementById('pilihBaru');
@@ -6570,6 +6742,8 @@
 
       function openForm() {
         form.reset();
+        isiTautanForm(daftarReferensiProduk, [], 'Tautan referensi produk');
+        isiTautanForm(daftarReferensiKonten, [], 'Tautan referensi konten');
         form.elements.tenggat.min = tanggalMinimumLokal();
         formError.hidden = true;
         formError.textContent = '';
@@ -6694,17 +6868,30 @@
         return gabung;
       }
 
-      // Permintaan lain yang namanya mirip atau link referensinya sama.
+      function kunciDaftarTautan(daftar) {
+        return (Array.isArray(daftar) ? daftar : [daftar])
+          .map(kunciReferensi)
+          .filter(function (k) { return k !== ''; });
+      }
+
+      // True bila ada satu tautan yang sama di kedua daftar
+      function adaTautanSama(daftarA, daftarB) {
+        var kunciA = kunciDaftarTautan(daftarA);
+        if (!kunciA.length) return false;
+        var kunciB = kunciDaftarTautan(daftarB);
+        return kunciB.some(function (k) { return kunciA.indexOf(k) !== -1; });
+      }
+
+      // Permintaan lain yang namanya mirip atau tautan referensi produknya sama.
       // Skor tertinggi menang; bila seri, baris paling awal yang dipakai.
-      function cariPermintaanKembar(nama, referensi, kecualiBaris) {
-        var r = kunciReferensi(referensi);
+      function cariPermintaanKembar(nama, referensiProduk, kecualiBaris) {
         var terbaik = null;
         var skorTerbaik = 0;
 
         dataDuplikat().forEach(function (item) {
           if (item.baris === kecualiBaris) return;
 
-          var skor = r && kunciReferensi(item.referensi) === r
+          var skor = adaTautanSama(referensiProduk, item.referensiProduk)
             ? 1
             : kemiripanNama(nama, item.nama);
 
@@ -6748,13 +6935,20 @@
         orang.appendChild(orangCard('Petugas', item.handleBy, IKON_PETUGAS));
         kartu.appendChild(orang);
 
-        if (item.referensi) {
-          var ref = el('a', 'dup-kartu-ref', 'Referensi \u2197');
-          ref.href = item.referensi;
+        daftarTautan(item, 'produk').forEach(function (tautan, i, semua) {
+          var ref = el('a', 'dup-kartu-ref', 'Referensi produk' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' \u2197');
+          ref.href = tautan;
           ref.target = '_blank';
           ref.rel = 'noopener';
           kartu.appendChild(ref);
-        }
+        });
+        daftarTautan(item, 'konten').forEach(function (tautan, i, semua) {
+          var ref = el('a', 'dup-kartu-ref', 'Referensi konten' + (semua.length > 1 ? ' ' + (i + 1) : '') + ' \u2197');
+          ref.href = tautan;
+          ref.target = '_blank';
+          ref.rel = 'noopener';
+          kartu.appendChild(ref);
+        });
 
         duplikatKartu.appendChild(kartu);
       }
@@ -6833,7 +7027,7 @@
         }
 
         // Link sama = produk yang sama: permintaan dibatalkan
-        if (kunciReferensi(teks) === kunciReferensi(duplikatItem.referensi)) {
+        if (adaTautanSama([teks], duplikatItem.referensiProduk)) {
           duplikatHasilPesan.textContent =
             'Produk terdeteksi sudah pernah diajukan oleh ' +
             (duplikatItem.peminta || 'pemohon yang tidak tercatat') +
@@ -6843,10 +7037,16 @@
           return;
         }
 
-        // Link berbeda: produk memang lain, link itu dipakai untuk permintaan ini
+        // Link berbeda: produk memang lain. Tautan produk lama yang sama dibuang,
+        // lalu link pembeda ditambahkan ke daftar referensi produk.
         var data = duplikatData;
-        data.referensi = teks;
-        form.elements.referensi.value = teks;
+        var itemLama = duplikatItem;
+        var produkLama = Array.isArray(data.referensiProduk) ? data.referensiProduk : [];
+        var sisa = produkLama.filter(function (tautan) {
+          return !adaTautanSama([tautan], itemLama.referensiProduk);
+        });
+        data.referensiProduk = sisa.concat([teks]);
+        isiTautanForm(daftarReferensiProduk, data.referensiProduk, 'Tautan referensi produk');
         duplikatItem = null;
         duplikatData = null;
         tutupBeranimasi(overlayDuplikat, 'is-tutup', 170);
@@ -6952,6 +7152,13 @@
       var submitEdit = document.getElementById('submitEdit');
       var editItem = null; // item yang sedang disunting
 
+      var editDaftarReferensiProduk = document.getElementById('editDaftarReferensiProduk');
+      var editDaftarReferensiKonten = document.getElementById('editDaftarReferensiKonten');
+      var editTambahReferensiProduk = document.getElementById('editTambahReferensiProduk');
+      var editTambahReferensiKonten = document.getElementById('editTambahReferensiKonten');
+      aktifkanTambahTautan(editTambahReferensiProduk, editDaftarReferensiProduk, 'Tautan referensi produk');
+      aktifkanTambahTautan(editTambahReferensiKonten, editDaftarReferensiKonten, 'Tautan referensi konten');
+
       var overlayHapus = document.getElementById('overlayHapus');
       var hapusPesan = document.getElementById('hapusPesan');
       var hapusError = document.getElementById('hapusError');
@@ -6991,7 +7198,8 @@
         formEdit.elements.nama.value = item.nama || '';
         formEdit.elements.konsep.value = item.konsep || '';
         formEdit.elements.jumlah.value = angkaKonten(item.jumlah) || '';
-        formEdit.elements.referensi.value = item.referensi || '';
+        isiTautanForm(editDaftarReferensiProduk, daftarTautanMentah(item, 'produk'), 'Tautan referensi produk');
+        isiTautanForm(editDaftarReferensiKonten, daftarTautanMentah(item, 'konten'), 'Tautan referensi konten');
 
         var kunci = String(item.peminta || '').trim().toLowerCase();
         if (PEMINTA.indexOf(kunci) !== -1) {
@@ -7095,7 +7303,8 @@
           baris: editItem.baris,
           nama: formEdit.elements.nama.value.trim(),
           tenggat: editTenggat.value.trim(),
-          referensi: formEdit.elements.referensi.value.trim(),
+          referensiProduk: kumpulkanTautan(editDaftarReferensiProduk),
+          referensiKonten: kumpulkanTautan(editDaftarReferensiKonten),
           konsep: formEdit.elements.konsep.value.trim(),
           jumlah: formEdit.elements.jumlah.value.trim(),
           peminta: lain ? editPemintaLain.value.trim() : editPeminta.value,
@@ -7510,7 +7719,8 @@
         var data = {
           nama: nama,
           tenggat: urgent ? '' : form.elements.tenggat.value.trim(),
-          referensi: form.elements.referensi.value.trim(),
+          referensiProduk: kumpulkanTautan(daftarReferensiProduk),
+          referensiKonten: kumpulkanTautan(daftarReferensiKonten),
           konsep: form.elements.konsep.value.trim(),
           jumlah: form.elements.jumlah.value.trim(),
           peminta: pemintaSelect.value === '__lain__'
@@ -7543,7 +7753,7 @@
 
         // Gerbang duplikat (produk baru): cek nama produk & link referensi
         if (modeForm === 'baru') {
-          var kembar = cariPermintaanKembar(data.nama, data.referensi, 0);
+          var kembar = cariPermintaanKembar(data.nama, data.referensiProduk, 0);
           if (kembar) {
             bukaDuplikatModal(kembar, data);
             return;
