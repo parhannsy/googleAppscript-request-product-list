@@ -14,11 +14,13 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   `nama, tenggat, daysLeft, referensiProduk, referensiKonten, konsep, jumlah, status, lokasi,
   peminta, handleBy, handledAt, processingAt, successAt, urgent, berulang, baris, komentar`.
   `referensiProduk`/`referensiKonten` = array tautan dari kolom C.
-  `komentar` = array `{ waktu, konten, isi }` dari kolom P (`bacaKomentarSel`).
+  `komentar` = array `{ waktu, konten, isi, induk }` dari kolom P (`bacaKomentarSel`).
   Komentar hanya dicatat lewat `catatKomentar(baris, contentId, isi)` (server memeriksa
   status `Sudah`, konten ada di `dataKonten` dan milik `request_id` baris itu) untuk
-  permintaan yang kontennya sudah terdaftar. Format sel P: `[waktu | konten | isi],...`
-  dengan escape; jangan menimpa sel P dari `ubahPermintaan`.
+  permintaan yang kontennya sudah terdaftar. Balasan dicatat lewat
+  `balasKomentar(baris, indeks, isi)`; `induk` = indeks komentar yang dibalas (`""` untuk
+  komentar utama). Format sel P: `[waktu | konten | isi],...` atau
+  `[waktu | konten | isi | induk]` dengan escape; jangan menimpa sel P dari `ubahPermintaan`.
   `handledAt`/`processingAt`/`successAt` = `null` atau `{ teks: "dd/MM/yyyy HH:mm", ms }`.
   Jika menambah kolom, ubah `KOLOM`, `getPermintaan`, lalu `renderItem`/`isiRincian`
   di `Index.html`.
@@ -165,10 +167,33 @@ dan `areaPelacakan()` (tabel Aktivitas/Keterangan/Waktu dari `daftarAktivitas()`
 dan `item.konten` ada) dan, setelah ada komentar, dua tab geser `.drawer-tabs`
 (Pelacakan aktivitas / Komentar) dengan state `tabDrawerAktif` yang direset di
 `bukaRincian()`. Modal `#overlayKomentar` dua tahap dengan flip seperti modal tambah. Tab Komentar
-mengelompokkan komentar per konten (`kelompokKomentar()`) dengan titik tracker menurun;
-tiap komentar punya ikon pensil (`#overlayKomentarEdit` -> `ubahKomentar(baris, indeks, isi)`)
+mengelompokkan komentar per konten (`kelompokKomentar()`) dengan titik tracker di kiri;
+tiap komentar punya ikon pensil (`#overlayKomentarEdit` -> `ubahKomentar(baris, indeks, isi)`),
+panah balas di tengah (`#overlayBalasKomentar` -> `balasKomentar(baris, indeks, isi)`),
 dan tong sampah (`#overlayHapusKomentar` -> `hapusKomentar(baris, indeks)`) di kiri waktu.
-Indeks adalah urutan entri di array kolom P; jangan menambah/menghapus lewat fungsi lain.
+Balasan tampil menjorok di bawah komentar induk memakai pohon `indukSahKomentar()` dan
+tanda panah menurun berbelok ke kanan yang batang vertikalnya memanjang hampir menyentuh
+komentar induk (`.komentar-panah::before`, dipotong `overflow: hidden` pada
+`.komentar-balasan`; balasan seinduk saling bertumpukan). Tidak ada garis pemisah
+antarkomentar (`border-top`/`border-bottom` bawaan `ul`/`li` direset di `.komentar-*`),
+hanya border kartu `.komentar-grup` yang dipertahankan. Menghapus komentar ikut menghapus seluruh
+balasannya (server menyesuaikan indeks `induk` entri lain). Indeks adalah urutan entri di
+array kolom P; jangan menambah/menghapus lewat fungsi lain.
+
+Halaman **Komentar** (`section#komentar`) dibuka lewat tombol ikon `#openKomentar` di
+`.top-actions` (antara `#openSelesai` dan `#openPerforma`). Data dari
+`getPermintaan("komentar")` (permintaan berkomentar + permintaan `Sudah` yang punya konten)
+disimpan di `cacheDaftar.komentar`; `renderHalamanKomentar()` mengelompokkan per produk
+(`.komentar-produk`) dan memakai ulang `buatDaftarKomentar(item)` untuk isi per konten.
+Tombol kanan `#catatKomentarHalaman` ("Catat komentar/revisi", `.btn-outline` sama dengan
+`+ Buat permintaan`) membuka `#overlayKomentar` dengan tahap tambahan
+`#komentarTahapPermintaan` (pilih produk -> konten -> isi). Pilihan produk tahap awal
+memakai dropdown kustom bergaya sama dengan form permintaan (`#komentarPilihProduk`,
+tombol `#komentarPilihProdukBtn`, panel `#komentarPilihProdukPop` dengan pencarian
+`#komentarCariProduk`, daftar `#komentarPilihProdukOpsi`, nilai di hidden input
+`#komentarPilihPermintaan`), bukan `<select>` native, dan hanya memuat permintaan
+berstatus `Sudah` yang kontennya ada di `dataKonten` (`bolehKomentar`). Jangan menduplikasi modal
+edit/balas/hapus; semuanya memakai fungsi yang sama dengan sidebar.
 Kolom N (`isUrgent`) cukup ditampilkan sebagai badge **Dahulukan**, bukan teks biasa.
 
 Modal tambah permintaan punya dua tahap di dalam `#modalFlip` (`#stepPilih` dan `#form`);

@@ -172,6 +172,15 @@ pada handler submit, lalu baca di `tambahPermintaan` sesuai konstanta `KOLOM`.
   `none` berarti `handleBy` kosong, nilai lain dicocokkan huruf kecil. `Semua` tetap `""`.
 - `#openPerforma` â†’ `bukaPerforma()` (sembunyikan `#headerDaftar` + `#app`, tampilkan
   `#performa`), ditutup `#tutupPerforma` atau Escape â†’ `tutupPerforma()`.
+- `#openKomentar` (di antara `#openSelesai` dan `#openPerforma`) -> `bukaHalamanKomentar()`
+  membuka `section#komentar`; ditutup `#tutupHalamanKomentar` atau Escape. Data dari
+  `getPermintaan("komentar")` di `cacheDaftar.komentar`; `renderHalamanKomentar()`
+  mengelompokkan per produk dan memakai ulang `buatDaftarKomentar(item)` untuk per konten.
+  Tombol kanan `#catatKomentarHalaman` ("Catat komentar/revisi") membuka `#overlayKomentar`
+  dengan tahap tambahan `#komentarTahapPermintaan` (pilih produk dulu lewat dropdown
+  kustom `#komentarPilihProduk` dengan pencarian `#komentarCariProduk`, hanya permintaan
+  `Sudah` yang punya konten). `getPermintaan(mode)`
+  kini juga menerima `"komentar"`: item yang punya komentar + item `Sudah` yang punya konten.
 - Angka `ringkasanPerforma()` atas `dataPerforma()` (cache `semua`; dimuat
   `bukaPerforma()` bila belum ada): hanya item `Sudah` yang J-nya terisi; qty
   dijumlahkan `angkaKonten()` (samakan dengan `angkaDariTeks` di `Kode.js` bila aturan

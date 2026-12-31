@@ -57,8 +57,10 @@ function doGet() {
 // - "aktif" (default): status bukan Sudah (Belum + Proses) untuk daftar utama
 // - "selesai": hanya status Sudah (tombol daftar selesai)
 // - "semua": seluruh status (khusus halaman performa)
+// - "komentar": permintaan yang punya komentar + permintaan Sudah yang punya
+//   konten (khusus halaman komentar)
 function getPermintaan(mode) {
-  const hanya = mode === "selesai" || mode === "semua" ? mode : "aktif";
+  const hanya = mode === "selesai" || mode === "semua" || mode === "komentar" ? mode : "aktif";
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
@@ -206,6 +208,9 @@ function getPermintaan(mode) {
   // `berulang` dan riwayat produk di atas tetap memakai seluruh baris, jadi
   // badge tidak berubah karena penyaringan ini.
   const daftar = hanya === "semua" ? items : items.filter(function (item) {
+    if (hanya === "komentar") {
+      return item.komentar.length > 0 || (item.status === "Sudah" && item.konten.length > 0);
+    }
     return hanya === "selesai" ? item.status === "Sudah" : item.status !== "Sudah";
   });
 
@@ -513,7 +518,7 @@ function unescapeKomentarSel(teks) {
   return hasil;
 }
 
-// Pecah isi satu entri menjadi maksimal 3 bagian: waktu | konten | isi
+// Pecah isi satu entri menjadi maksimal 4 bagian: waktu | konten | isi | induk
 function pecahEntriKomentar(isi) {
   const bagian = [];
   let sekarang = "";
@@ -524,7 +529,7 @@ function pecahEntriKomentar(isi) {
       i++;
       continue;
     }
-    if (karakter === "|" && bagian.length < 2) {
+    if (karakter === "|" && bagian.length < 3) {
       bagian.push(sekarang);
       sekarang = "";
       continue;
@@ -569,12 +574,23 @@ function bacaKomentarSel(teks) {
       i++;
     }
 
-    const bagian = pecahEntriKomentar(isi);
-    if (bagian.length === 3) {
+    let bagian = pecahEntriKomentar(isi);
+    let induk = "";
+    if (bagian.length === 4) {
+      const calon = unescapeKomentarSel(bagian[3]).trim();
+      if (calon === "" || /^\d+$/.test(calon)) {
+        induk = calon;
+      } else {
+        // Data lama dengan karakter "|" mentah di dalam isi.
+        bagian = [bagian[0], bagian[1], bagian[2] + "|" + bagian[3]];
+      }
+    }
+    if (bagian.length === 3 || bagian.length === 4) {
       hasil.push({
         waktu: unescapeKomentarSel(bagian[0]).trim(),
         konten: unescapeKomentarSel(bagian[1]).trim(),
         isi: unescapeKomentarSel(bagian[2]).trim(),
+        induk: induk,
       });
     }
   }
@@ -590,12 +606,14 @@ function formatKomentarSel(daftar) {
     const waktu = String(komentar.waktu || "").trim();
     const konten = String(komentar.konten || "").trim();
     const isi = String(komentar.isi || "");
+    const induk = String(komentar.induk == null ? "" : komentar.induk).trim();
     if (!waktu && !konten && !isi) return;
     entri.push(
       "[" +
       escapeKomentarSel(waktu) + " | " +
       escapeKomentarSel(konten) + " | " +
       escapeKomentarSel(isi) +
+      (induk ? " | " + escapeKomentarSel(induk) : "") +
       "]"
     );
   });
@@ -603,6 +621,13 @@ function formatKomentarSel(daftar) {
 }
 
 // Pastikan sheet dataMaster punya kolom sampai P sebelum kolom komentar ditulis
+// Indeks komentar induk dari field induk ("" atau angka). -1 bila tidak ada.
+function indeksIndukKomentar(entri) {
+  const mentah = entri && entri.induk != null ? String(entri.induk).trim() : "";
+  if (!/^\d+$/.test(mentah)) return -1;
+  return parseInt(mentah, 10);
+}
+
 function pastikanKolomMaster(sheet) {
   const lebih = KOLOM_AKHIR - sheet.getMaxColumns();
   if (lebih > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), lebih);
@@ -670,6 +695,7 @@ function catatKomentar(baris, contentId, isiKomentar) {
       waktu: waktu,
       konten: String(konten[2] || "").trim(),
       isi: isi,
+      induk: "",
     });
     sheet.getRange(nomor, KOLOM.komentar).setValue(formatKomentarSel(lama));
 
@@ -726,10 +752,12 @@ function ubahKomentar(baris, indeks, isiBaru) {
       return { ok: false, message: "Isi komentar maksimal 2000 karakter." };
     }
 
+    const lamaPos = cek.lama[pos];
     cek.lama[pos] = {
-      waktu: cek.lama[pos].waktu,
-      konten: cek.lama[pos].konten,
+      waktu: lamaPos.waktu,
+      konten: lamaPos.konten,
       isi: isi,
+      induk: lamaPos.induk || "",
     };
     sheet.getRange(cek.nomor, KOLOM.komentar).setValue(formatKomentarSel(cek.lama));
 
@@ -739,7 +767,54 @@ function ubahKomentar(baris, indeks, isiBaru) {
   }
 }
 
+// Menambahkan balasan untuk satu komentar (berdasarkan urutan indeks di kolom P).
+// Nama konten dan waktu diisi server; induk = indeks komentar yang dibalas.
+function balasKomentar(baris, indeks, isiBalasan) {
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(10000);
+
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+    if (!sheet) {
+      return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+    }
+
+    const cek = siapkanBarisKomentar(sheet, baris);
+    if (cek.error) return { ok: false, message: cek.error };
+
+    const pos = parseInt(indeks, 10);
+    if (isNaN(pos) || pos < 0 || pos >= cek.lama.length) {
+      return { ok: false, message: "Komentar tidak ditemukan." };
+    }
+
+    const isi = String(isiBalasan || "").trim();
+    if (!isi) {
+      return { ok: false, message: "Isi balasan wajib diisi." };
+    }
+    if (isi.length > 2000) {
+      return { ok: false, message: "Isi balasan maksimal 2000 karakter." };
+    }
+
+    const timezone = ss.getSpreadsheetTimeZone();
+    const waktu = Utilities.formatDate(new Date(), timezone, FORMAT_WAKTU);
+    const induk = cek.lama[pos];
+    cek.lama.push({
+      waktu: waktu,
+      konten: String(induk.konten || "").trim(),
+      isi: isi,
+      induk: String(pos),
+    });
+    sheet.getRange(cek.nomor, KOLOM.komentar).setValue(formatKomentarSel(cek.lama));
+
+    return { ok: true, baris: cek.nomor, komentar: cek.lama };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
 // Menghapus satu komentar/revisi (berdasarkan urutan indeks di kolom P).
+// Bila yang dihapus punya balasan, seluruh balasan turunannya ikut dihapus.
 function hapusKomentar(baris, indeks) {
   const kunci = LockService.getScriptLock();
   kunci.waitLock(10000);
@@ -759,10 +834,40 @@ function hapusKomentar(baris, indeks) {
       return { ok: false, message: "Komentar tidak ditemukan." };
     }
 
-    cek.lama.splice(pos, 1);
-    sheet.getRange(cek.nomor, KOLOM.komentar).setValue(formatKomentarSel(cek.lama));
+    const hapus = {};
+    hapus[pos] = true;
+    let berubah = true;
+    while (berubah) {
+      berubah = false;
+      cek.lama.forEach(function (entri, i) {
+        if (hapus[i]) return;
+        const induk = indeksIndukKomentar(entri);
+        if (induk >= 0 && induk < cek.lama.length && hapus[induk]) {
+          hapus[i] = true;
+          berubah = true;
+        }
+      });
+    }
 
-    return { ok: true, baris: cek.nomor, komentar: cek.lama };
+    const peta = {};
+    const sisa = [];
+    cek.lama.forEach(function (entri, i) {
+      if (hapus[i]) return;
+      peta[i] = sisa.length;
+      sisa.push(entri);
+    });
+    sisa.forEach(function (entri, i) {
+      const induk = indeksIndukKomentar(entri);
+      if (induk < 0 || peta[induk] === undefined || peta[induk] === i) {
+        entri.induk = "";
+      } else {
+        entri.induk = String(peta[induk]);
+      }
+    });
+
+    sheet.getRange(cek.nomor, KOLOM.komentar).setValue(formatKomentarSel(sisa));
+
+    return { ok: true, baris: cek.nomor, komentar: sisa };
   } finally {
     kunci.releaseLock();
   }

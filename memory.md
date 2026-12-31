@@ -31,7 +31,7 @@ Data mulai baris 2. Baris 1 = judul kolom. 1 baris Aâ€“P = 1 data utuh.
 | M | `success_at` | Waktu status berubah menjadi `Sudah`; diisi otomatis oleh `ubahStatus` |
 | N | `isUrgent` | Boolean; `TRUE` = urgent / dibutuhkan segera. Boleh tanpa tenggat dan selalu diurutkan paling atas |
 | O | `request_id` | UUID tetap tiap permintaan; diindeks lewat `siapkanIndeksDanSheetKonten()` untuk data lama |
-| P | Komentar/revisi pemohon | Array entri `[waktu | nama konten | isi]` dipisah koma; waktu `dd/MM/yyyy HH:mm`; karakter `\`, `[`, `]`, `|`, baris baru di-escape. Dibaca/ditulis lewat `bacaKomentarSel()`/`formatKomentarSel()`; server mengirim `komentar` di item |
+| P | Komentar/revisi pemohon | Array entri `[waktu | nama konten | isi]` dan opsional `| induk` untuk balasan, dipisah koma; waktu `dd/MM/yyyy HH:mm`; karakter `\`, `[`, `]`, `|`, baris baru di-escape. Dibaca/ditulis lewat `bacaKomentarSel()`/`formatKomentarSel()`; server mengirim `komentar` di item dengan field `induk` (indeks komentar yang dibalas, `""` bila bukan balasan) |
 
 Sheet `dataKonten` menampung satu baris per konten: `content_id`, `request_id`, `nama_konten`,
 `status`, `petugas`, `processing_at`, `success_at`, dan `lokasi` (8 kolom). Lead/paid/biaya
@@ -606,6 +606,34 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
     setelah ada komentar, area pelacakan berubah menjadi dua tab geser (Pelacakan aktivitas
     dan Komentar). Komentar dikelompokkan per konten dengan penanda titik tracker, plus
     ikon pensil (edit) dan tong sampah (hapus) di kiri waktu tiap komentar.
+46. Halaman khusus **Komentar** (`section#komentar`) ditambahkan, dibuka lewat tombol ikon
+    percakapan `#openKomentar` di `.top-actions` (di antara `#openSelesai` dan
+    `#openPerforma`). Server mengirim mode `getPermintaan("komentar")`: permintaan yang punya
+    komentar + permintaan `Sudah` yang punya konten (data konten dikirim tanpa data harian).
+    Halaman dikelompokkan per produk (`.komentar-produk`), di dalamnya per permintaan (label
+    hanya bila produk punya >1 permintaan berkomentar) lalu per konten memakai
+    `buatDaftarKomentar()` yang sama dengan sidebar; urut berdasarkan komentar terbaru.
+    Tombol kanan halaman ini **Catat komentar/revisi** (`#catatKomentarHalaman`, gaya
+    `.btn-outline` sama dengan `+ Buat permintaan`) membuka `#overlayKomentar` dengan tahap
+    tambahan `#komentarTahapPermintaan` (pilih produk dulu, lalu konten, lalu isi).
+    Pilih produk tahap awal memakai dropdown kustom seperti form permintaan (tombol
+    `#komentarPilihProdukBtn` + panel `#komentarPilihProdukPop` dengan pencarian
+    `#komentarCariProduk` dan daftar `#komentarPilihProdukOpsi`; nilai di hidden input
+    `#komentarPilihPermintaan`). Pilihan hanya permintaan berstatus `Sudah` yang punya
+    konten di `dataKonten` (`bolehKomentar`).
+    Edit/balas/hapus memakai modal dan fungsi yang sama dengan sidebar.
+45. Komentar bisa dibalas lewat ikon panah balas di antara pensil dan tong sampah.
+    Balasan ditulis server lewat `balasKomentar(baris, indeks, isi)` sebagai entri
+    `[waktu | konten | isi | induk]` (induk = indeks komentar yang dibalas) dan memakai
+    nama konten komentar induk. Di klien balasan ditampilkan menjorok di bawah komentar
+    induk dan diberi tanda panah menurun berbelok ke kanan; balasan bisa dibalas lagi
+    (menjorok lebih dalam). Batang menurun panah balasan memanjang ke atas sampai hampir
+    menyentuh komentar induk (dipotong `overflow: hidden` pada `.komentar-balasan`);
+    beberapa balasan untuk induk yang sama berbagi jalur batang yang bertumpukan.
+    Garis pemisah antarkomentar dari `li`/`ul` bawaan direset (`border-bottom/top: 0`),
+    hanya border kartu `.komentar-grup` per konten yang dipertahankan.
+    Menghapus komentar ikut menghapus seluruh balasannya, dan indeks induk entri lain
+    disesuaikan setelah penghapusan.
 37. Tab kedua di area Performa kini hanya menampilkan **klasifikasi**: label tab menjadi
    **Klasifikasi**, bagian "Rincian konten" (`#performaKonten`, `renderKontenPerforma()`,
    `buatGrupKonten()`, `daftarKonten()`, `statKonten()`, `grupKontenBuka`) dihapus dari
@@ -674,7 +702,29 @@ isi komentar. Setelah ada komentar, area pelacakan berubah menjadi dua tab `.dra
 (**Pelacakan aktivitas** dan **Komentar**) yang bergeser memakai animasi `masuk-*`/`keluar-*`
 saat diganti. Tab Komentar menampilkan komentar dikelompokkan per konten (satu kartu
 `.komentar-grup` per nama konten, `kelompokKomentar()`), tiap komentar ditandai titik
-tracker menurun dan diberi keterangan waktu di samping teks. Di kiri waktu ada dua ikon:
-pensil (`#overlayKomentarEdit`, `ubahKomentar(baris, indeks, isi)`) dan tong sampah
-(`#overlayHapusKomentar`, `hapusKomentar(baris, indeks)`). Indeks = urutan entri di array
-kolom P; kedua fungsi server memakai `LockService` dan tidak mengubah waktu/konten saat edit.
+di kiri tanpa garis penghubung; teks komentar di kiri (membungkus ke baris baru bila
+panjang) dan di ujung kanan sebaris ada ikon lalu keterangan waktu. Ikon berurutan: pensil
+(`#overlayKomentarEdit`, `ubahKomentar(baris, indeks, isi)`), panah balas
+(`#overlayBalasKomentar`, `balasKomentar(baris, indeks, isi)`), dan tong sampah
+(`#overlayHapusKomentar`, `hapusKomentar(baris, indeks)`). Balasan tampil menjorok di bawah
+komentar induknya dengan tanda panah menurun berbelok ke kanan yang batang vertikalnya
+memanjang hampir menyentuh komentar induk (`.komentar-panah::before`, 3000px, dipotong
+`overflow: hidden` pada `.komentar-balasan`; balasan seinduk saling bertumpukan); struktur
+pohon dibangun `indukSahKomentar()` dari field `induk`. Tanpa garis pemisah antarkomentar
+(`border-bottom`/`border-top` bawaan `li`/`ul` direset); border kartu `.komentar-grup` tetap.
+Indeks = urutan entri di array kolom P; ketiga
+fungsi server memakai `LockService` dan tidak mengubah waktu/konten saat edit; hapus
+komentar ikut menghapus balasannya.
+
+## Perubahan terbaru: halaman komentar
+Tombol ikon percakapan `#openKomentar` di header daftar membuka `section#komentar`
+(`bukaHalamanKomentar()` / `tutupHalamanKomentar()`, Escape juga menutup). Data diambil dari
+`getPermintaan("komentar")` dan disimpan di `cacheDaftar.komentar`; `load()` mengosongkan
+cache itu dan memuat ulang bila halaman komentar sedang terbuka. `renderHalamanKomentar()`
+menampilkan kartu produk (`.komentar-produk`, judul + jumlah komentar), lalu daftar
+komentar per konten hasil `buatDaftarKomentar(item)` dengan aksi edit/balas/hapus yang sama.
+Tombol `#catatKomentarHalaman` ("Catat komentar/revisi", `.btn-outline`) membuka modal
+komentar dengan tahap pertama memilih produk/permintaan (`#komentarTahapPermintaan`,
+`isiPilihanPermintaanKomentar()`, `lanjutKomentarPermintaan()`). Pilihan produk di tahap
+itu memakai dropdown kustom `#komentarPilihProduk` (pencarian `#komentarCariProduk`) dan
+hanya memuat permintaan `Sudah` yang punya konten (`bolehKomentar`).
