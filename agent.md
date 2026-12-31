@@ -12,8 +12,13 @@ Baca `memory.md` dulu sebelum mengubah apa pun.
   Jangan menulis indeks kolom langsung di fungsi atau di HTML — ubah konstanta itu.
 - Kontrak data server → halaman: `{ ok, items: [...] }` dengan field
   `nama, tenggat, daysLeft, referensiProduk, referensiKonten, konsep, jumlah, status, lokasi,
-  peminta, handleBy, handledAt, processingAt, successAt, urgent, berulang, baris`.
+  peminta, handleBy, handledAt, processingAt, successAt, urgent, berulang, baris, komentar`.
   `referensiProduk`/`referensiKonten` = array tautan dari kolom C.
+  `komentar` = array `{ waktu, konten, isi }` dari kolom P (`bacaKomentarSel`).
+  Komentar hanya dicatat lewat `catatKomentar(baris, contentId, isi)` (server memeriksa
+  status `Sudah`, konten ada di `dataKonten` dan milik `request_id` baris itu) untuk
+  permintaan yang kontennya sudah terdaftar. Format sel P: `[waktu | konten | isi],...`
+  dengan escape; jangan menimpa sel P dari `ubahPermintaan`.
   `handledAt`/`processingAt`/`successAt` = `null` atau `{ teks: "dd/MM/yyyy HH:mm", ms }`.
   Jika menambah kolom, ubah `KOLOM`, `getPermintaan`, lalu `renderItem`/`isiRincian`
   di `Index.html`.
@@ -156,6 +161,10 @@ Perbarui tiga tempat secara bersamaan: konstanta di `Kode.js`, tabel skema di `m
 dan `renderItem`/`isiRincian` + CSS di `Index.html` bila label baru perlu ditampilkan.
 Sidebar rincian punya dua area: `areaInformasiDasar()` (A–J kecuali I, plus prioritas N)
 dan `areaPelacakan()` (tabel Aktivitas/Keterangan/Waktu dari `daftarAktivitas()`).
+`areaPelacakan()` juga memuat tombol **Catat komentar/revisi** (hanya bila status `Sudah`
+dan `item.konten` ada) dan, setelah ada komentar, dua tab geser `.drawer-tabs`
+(Pelacakan aktivitas / Komentar) dengan state `tabDrawerAktif` yang direset di
+`bukaRincian()`. Modal `#overlayKomentar` dua tahap dengan flip seperti modal tambah.
 Kolom N (`isUrgent`) cukup ditampilkan sebagai badge **Dahulukan**, bukan teks biasa.
 
 Modal tambah permintaan punya dua tahap di dalam `#modalFlip` (`#stepPilih` dan `#form`);

@@ -12,7 +12,7 @@ plus validasi deadline di sheet.
 - `.clasp.json` â€” `scriptId` project Apps Script, `rootDir` kosong.
 
 ## Skema sheet `dataMaster`
-Data mulai baris 2. Baris 1 = judul kolom. 1 baris Aâ€“O = 1 data utuh.
+Data mulai baris 2. Baris 1 = judul kolom. 1 baris Aâ€“P = 1 data utuh.
 
 | Kolom | Isi | Catatan |
 |-------|-----|---------|
@@ -31,6 +31,7 @@ Data mulai baris 2. Baris 1 = judul kolom. 1 baris Aâ€“O = 1 data utuh.
 | M | `success_at` | Waktu status berubah menjadi `Sudah`; diisi otomatis oleh `ubahStatus` |
 | N | `isUrgent` | Boolean; `TRUE` = urgent / dibutuhkan segera. Boleh tanpa tenggat dan selalu diurutkan paling atas |
 | O | `request_id` | UUID tetap tiap permintaan; diindeks lewat `siapkanIndeksDanSheetKonten()` untuk data lama |
+| P | Komentar/revisi pemohon | Array entri `[waktu | nama konten | isi]` dipisah koma; waktu `dd/MM/yyyy HH:mm`; karakter `\`, `[`, `]`, `|`, baris baru di-escape. Dibaca/ditulis lewat `bacaKomentarSel()`/`formatKomentarSel()`; server mengirim `komentar` di item |
 
 Sheet `dataKonten` menampung satu baris per konten: `content_id`, `request_id`, `nama_konten`,
 `status`, `petugas`, `processing_at`, `success_at`, dan `lokasi` (8 kolom). Lead/paid/biaya
@@ -598,6 +599,12 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
    **Belum dinilai** dibatasi 10 baris; bila lebih, `ul.klas-daftar.is-gulir` bisa digulir
    dan tinggi maksimumnya diukur `aturGulirKlasifikasi()` (dipanggil saat render, saat tab
    Klasifikasi dibuka, dan saat resize) plus catatan `.klas-gulir-info`.
+44. Kolom P (`dataMaster`) ditambahkan untuk komentar/revisi pemohon dengan format array
+    `[waktu | nama konten | isi]` seperti pola referensi di kolom C. Tombol **Catat
+    komentar/revisi** hanya aktif di sidebar untuk permintaan `Sudah` yang kontennya sudah
+    terdaftar di `dataKonten`; modal dua tahap (pilih konten lalu textarea) memakai flip;
+    setelah ada komentar, area pelacakan berubah menjadi dua tab geser (Pelacakan aktivitas
+    dan Komentar).
 37. Tab kedua di area Performa kini hanya menampilkan **klasifikasi**: label tab menjadi
    **Klasifikasi**, bagian "Rincian konten" (`#performaKonten`, `renderKontenPerforma()`,
    `buatGrupKonten()`, `daftarKonten()`, `statKonten()`, `grupKontenBuka`) dihapus dari
@@ -648,3 +655,20 @@ dengan tombol tambah masing-masing; referensi konten opsional (boleh kosong). Se
 ditampilkan terpisah di sidebar, daftar, serta kartu gerbang duplikat (hanya tautan `http/https`
 yang dirender sebagai link). Gerbang duplikat membandingkan seluruh tautan produk
 (`adaTautanSama`).
+
+## Perubahan terbaru: komentar/revisi (kolom P)
+Kolom P `dataMaster` menampung komentar pemohon untuk konten yang sudah diproduksi.
+Format satu sel: array `[waktu | nama konten | isi]` dipisah koma, waktu `dd/MM/yyyy HH:mm`
+(zona waktu spreadsheet). Isi di-escape agar `[`, `]`, `|`, `\`, dan baris baru tidak memecah
+data. Server: `bacaKomentarSel()`, `formatKomentarSel()`, `catatKomentar(baris, contentId, isi)`
+(memakai `LockService`; menolak bila status bukan `Sudah`, konten tidak terdaftar di
+`dataKonten`, atau konten bukan milik `request_id` baris itu; isi wajib, maks 2000 karakter).
+`getPermintaan` mengirim `komentar` (array `{ waktu, konten, isi }`) di setiap item;
+`tambahPermintaan` menulis sel P kosong; `ubahPermintaan` tidak menyentuh P.
+Klien: di sidebar rincian, tepat di atas tabel pelacakan aktivitas ada tombol
+**Catat komentar/revisi** yang hanya tampil bila `bolehKomentar(item)` (status `Sudah` dan
+`item.konten` tidak kosong). Tombol membuka `#overlayKomentar` dua tahap dengan flip
+(`tampilkanTahapKomentar()`): tahap pertama select konten wajib pilih, tahap kedua textarea
+isi komentar. Setelah ada komentar, area pelacakan berubah menjadi dua tab `.drawer-tabs`
+(**Pelacakan aktivitas** dan **Komentar**) yang bergeser memakai animasi `masuk-*`/`keluar-*`
+saat diganti. Tab Komentar menampilkan tiap komentar: nama konten, waktu, dan isi.

@@ -1590,6 +1590,123 @@
       color: var(--muted);
     }
 
+    /* ===== Komentar/revisi di sidebar rincian ===== */
+
+    .komentar-aksi { margin: 0 0 14px; }
+
+    .komentar-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease;
+    }
+
+    .komentar-btn:hover { background: var(--ink); color: #fff; }
+    .komentar-btn:active { transform: translateY(1px); }
+
+    .drawer-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      margin-bottom: 2px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-tab {
+      position: relative;
+      margin-bottom: -1px;
+      padding: 7px 12px 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .drawer-tab:hover { color: var(--ink); }
+
+    .drawer-tab:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+    }
+
+    .drawer-tab.is-aktif {
+      color: var(--ink);
+      background: #fff;
+      border-color: var(--line);
+    }
+
+    .drawer-panels { position: relative; }
+    .drawer-panels.is-geser { overflow: hidden; }
+    .drawer-panel { padding-top: 12px; }
+
+    .drawer-panels.is-geser .drawer-panel.keluar-kiri,
+    .drawer-panels.is-geser .drawer-panel.keluar-kanan {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+    }
+
+    .drawer-panel.masuk-kiri { animation: tab-masuk-kiri .26s cubic-bezier(.2, .7, .3, 1) both; }
+    .drawer-panel.masuk-kanan { animation: tab-masuk-kanan .26s cubic-bezier(.2, .7, .3, 1) both; }
+    .drawer-panel.keluar-kiri { animation: tab-keluar-kiri .2s ease both; }
+    .drawer-panel.keluar-kanan { animation: tab-keluar-kanan .2s ease both; }
+
+    .komentar-daftar {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .komentar-item {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .komentar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 10px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .komentar-konten { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+    .komentar-waktu { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .komentar-isi {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .komentar-kosong {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
     /* Tombol ikon di header (mis. Performa) */
     .btn-icon {
       display: inline-flex;
@@ -3360,6 +3477,44 @@
       </div>
     </div>
 
+    <div class="overlay edit-overlay" id="overlayKomentar" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="komentarTitle">
+        <div class="modal-head">
+          <h2 id="komentarTitle">Catat komentar/revisi</h2>
+          <button type="button" class="icon-btn" id="closeKomentar" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-flip" id="komentarFlip">
+          <div id="komentarTahapPilih">
+            <p class="flip-lead">Pilih konten yang akan diberi komentar atau revisi.</p>
+            <label class="field">Konten
+              <select id="komentarPilihKonten" required>
+                <option value="">Pilih konten&hellip;</option>
+              </select>
+            </label>
+            <p class="form-error" id="komentarPilihError" hidden></p>
+            <div class="modal-actions">
+              <button type="button" class="btn-ghost" id="cancelKomentarPilih">Batal</button>
+              <button type="button" class="btn-primary" id="lanjutKomentar">Lanjut</button>
+            </div>
+          </div>
+
+          <form id="formKomentar" autocomplete="off" hidden>
+            <p class="flip-lead" id="komentarKontenTerpilih"></p>
+            <label class="field">Isi komentar atau revisi
+              <textarea name="isi" id="komentarIsi" rows="4" maxlength="2000" required></textarea>
+            </label>
+            <p class="form-error" id="komentarError" hidden></p>
+            <div class="modal-actions">
+              <button type="button" class="btn-ghost kembali" id="kembaliKomentarPilih">&larr; Kembali</button>
+              <button type="button" class="btn-ghost" id="cancelKomentarForm">Batal</button>
+              <button type="submit" class="btn-primary" id="submitKomentar">Simpan komentar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <div class="overlay urgent-overlay" id="overlayUrgent" hidden>
       <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="urgentTitle" aria-describedby="urgentPesan">
         <div class="modal-head">
@@ -4262,18 +4417,12 @@
         return section;
       }
 
-      // Area 2: tabel pelacakan aktivitas
-      function areaPelacakan(item) {
-        var section = el('section', 'detail-section');
-        section.appendChild(el('h3', 'detail-heading', 'Pelacakan aktivitas'));
-
+      // Isi tabel pelacakan aktivitas (dipakai di panel aktivitas atau langsung)
+      function buatIsiAktivitas(item) {
         var aktivitas = daftarAktivitas(item);
 
         if (!aktivitas.length) {
-          section.appendChild(
-            el('p', 'track-empty', 'Ups, tampaknya permintaan ini belum disentuh samasekali')
-          );
-          return section;
+          return el('p', 'track-empty', 'Ups, tampaknya permintaan ini belum disentuh samasekali');
         }
 
         var table = el('table', 'track');
@@ -4299,7 +4448,125 @@
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
-        section.appendChild(table);
+        return table;
+      }
+
+      function daftarKomentarItem(item) {
+        return item && Array.isArray(item.komentar) ? item.komentar : [];
+      }
+
+      // Komentar hanya boleh dicatat untuk permintaan Sudah yang kontennya
+      // sudah terdaftar di sheet dataKonten.
+      function bolehKomentar(item) {
+        return !!item && statusValue(item.status) === 'sudah' && (item.konten || []).length > 0;
+      }
+
+      function buatDaftarKomentar(komentar) {
+        if (!komentar.length) {
+          return el('p', 'komentar-kosong', 'Belum ada komentar.');
+        }
+
+        var ul = el('ul', 'komentar-daftar');
+        komentar.forEach(function (satu) {
+          var li = el('li', 'komentar-item');
+          var meta = el('div', 'komentar-meta');
+          meta.appendChild(el('span', 'komentar-konten', satu.konten || 'Konten'));
+          meta.appendChild(el('span', 'komentar-waktu', satu.waktu || ''));
+          li.appendChild(meta);
+          li.appendChild(el('p', 'komentar-isi', satu.isi || ''));
+          ul.appendChild(li);
+        });
+        return ul;
+      }
+
+      // Area 2: tombol catat komentar + pelacakan aktivitas.
+      // Bila sudah ada komentar, area berubah menjadi dua tab yang bergeser.
+      function areaPelacakan(item) {
+        var section = el('section', 'detail-section');
+        var komentar = daftarKomentarItem(item);
+
+        if (bolehKomentar(item)) {
+          var aksi = el('div', 'komentar-aksi');
+          var tombolKomentar = el('button', 'komentar-btn', 'Catat komentar/revisi');
+          tombolKomentar.type = 'button';
+          tombolKomentar.addEventListener('click', function () {
+            bukaKomentarModal(item);
+          });
+          aksi.appendChild(tombolKomentar);
+          section.appendChild(aksi);
+        }
+
+        if (!komentar.length) {
+          section.appendChild(el('h3', 'detail-heading', 'Pelacakan aktivitas'));
+          section.appendChild(buatIsiAktivitas(item));
+          return section;
+        }
+
+        var aktif = tabDrawerAktif === 'komentar' ? 'komentar' : 'aktivitas';
+
+        var tabBar = el('div', 'drawer-tabs');
+        tabBar.setAttribute('role', 'tablist');
+
+        var tabAktivitas = el('button', 'drawer-tab' + (aktif === 'aktivitas' ? ' is-aktif' : ''), 'Pelacakan aktivitas');
+        tabAktivitas.type = 'button';
+        tabAktivitas.setAttribute('role', 'tab');
+        tabAktivitas.setAttribute('aria-selected', aktif === 'aktivitas' ? 'true' : 'false');
+
+        var tabKomentar = el('button', 'drawer-tab' + (aktif === 'komentar' ? ' is-aktif' : ''), 'Komentar');
+        tabKomentar.type = 'button';
+        tabKomentar.setAttribute('role', 'tab');
+        tabKomentar.setAttribute('aria-selected', aktif === 'komentar' ? 'true' : 'false');
+
+        tabBar.appendChild(tabAktivitas);
+        tabBar.appendChild(tabKomentar);
+        section.appendChild(tabBar);
+
+        var panelWrap = el('div', 'drawer-panels');
+        var panelAktivitas = el('div', 'drawer-panel');
+        panelAktivitas.appendChild(buatIsiAktivitas(item));
+        var panelKomentar = el('div', 'drawer-panel');
+        panelKomentar.appendChild(buatDaftarKomentar(komentar));
+
+        panelAktivitas.hidden = aktif !== 'aktivitas';
+        panelKomentar.hidden = aktif !== 'komentar';
+        panelWrap.appendChild(panelAktivitas);
+        panelWrap.appendChild(panelKomentar);
+        section.appendChild(panelWrap);
+
+        function pindahTab(tab) {
+          if (tab === aktif) return;
+          var keKomentar = tab === 'komentar';
+          var keluar = keKomentar ? panelAktivitas : panelKomentar;
+          var masuk = keKomentar ? panelKomentar : panelAktivitas;
+
+          aktif = tab;
+          tabDrawerAktif = tab;
+          tabAktivitas.classList.toggle('is-aktif', !keKomentar);
+          tabKomentar.classList.toggle('is-aktif', keKomentar);
+          tabAktivitas.setAttribute('aria-selected', keKomentar ? 'false' : 'true');
+          tabKomentar.setAttribute('aria-selected', keKomentar ? 'true' : 'false');
+
+          window.clearTimeout(timerTabDrawer);
+          [keluar, masuk].forEach(function (panel) {
+            panel.classList.remove('masuk-kiri', 'masuk-kanan', 'keluar-kiri', 'keluar-kanan');
+          });
+
+          masuk.hidden = false;
+          void masuk.offsetWidth;
+          panelWrap.classList.add('is-geser');
+          keluar.classList.add(keKomentar ? 'keluar-kiri' : 'keluar-kanan');
+          masuk.classList.add(keKomentar ? 'masuk-kanan' : 'masuk-kiri');
+
+          timerTabDrawer = window.setTimeout(function () {
+            panelWrap.classList.remove('is-geser');
+            keluar.hidden = true;
+            keluar.classList.remove('keluar-kiri', 'keluar-kanan');
+            masuk.classList.remove('masuk-kiri', 'masuk-kanan');
+          }, 280);
+        }
+
+        tabAktivitas.addEventListener('click', function () { pindahTab('aktivitas'); });
+        tabKomentar.addEventListener('click', function () { pindahTab('komentar'); });
 
         return section;
       }
@@ -4333,6 +4600,7 @@
 
       function bukaRincian(item) {
         closeMenus();
+        tabDrawerAktif = 'aktivitas';
         isiRincian(item);
 
         window.clearTimeout(drawerTimer);
@@ -7168,6 +7436,157 @@
         tutupBeranimasi(overlayLokasi, 'is-tutup', 170);
       }
 
+      // ===== Catat komentar/revisi dari sidebar rincian =====
+
+      var overlayKomentar = document.getElementById('overlayKomentar');
+      var komentarTahapPilih = document.getElementById('komentarTahapPilih');
+      var formKomentar = document.getElementById('formKomentar');
+      var komentarPilihKonten = document.getElementById('komentarPilihKonten');
+      var komentarKontenTerpilih = document.getElementById('komentarKontenTerpilih');
+      var komentarIsi = document.getElementById('komentarIsi');
+      var komentarPilihError = document.getElementById('komentarPilihError');
+      var komentarError = document.getElementById('komentarError');
+      var submitKomentar = document.getElementById('submitKomentar');
+      var komentarModalKartu = overlayKomentar.querySelector('.modal');
+      var itemKomentar = null;
+      var kontenKomentar = null;
+
+      var tabDrawerAktif = 'aktivitas';
+      var timerTabDrawer = null;
+
+      function tampilkanTahapKomentar(tahap, arah) {
+        var tampil = tahap === 'pilih' ? komentarTahapPilih : formKomentar;
+        var lainnya = tahap === 'pilih' ? formKomentar : komentarTahapPilih;
+
+        lainnya.hidden = true;
+        tampil.hidden = false;
+        tampil.classList.remove('balik-masuk', 'balik-kembali');
+
+        if (!arah) {
+          komentarModalKartu.classList.remove('kartu-masuk', 'kartu-kembali');
+          return;
+        }
+
+        void tampil.offsetWidth;
+        tampil.classList.add(arah === 'kembali' ? 'balik-kembali' : 'balik-masuk');
+        komentarModalKartu.classList.remove('kartu-masuk', 'kartu-kembali');
+        void komentarModalKartu.offsetWidth;
+        komentarModalKartu.classList.add(arah === 'kembali' ? 'kartu-kembali' : 'kartu-masuk');
+      }
+
+      function bukaKomentarModal(item) {
+        if (!item || !bolehKomentar(item)) return;
+        itemKomentar = item;
+        kontenKomentar = null;
+
+        komentarPilihKonten.innerHTML = '';
+        var kosong = document.createElement('option');
+        kosong.value = '';
+        kosong.textContent = 'Pilih konten\u2026';
+        komentarPilihKonten.appendChild(kosong);
+        (item.konten || []).forEach(function (konten) {
+          var opsi = document.createElement('option');
+          opsi.value = konten.id;
+          opsi.textContent = konten.nama || konten.id;
+          komentarPilihKonten.appendChild(opsi);
+        });
+        komentarPilihKonten.value = '';
+
+        komentarIsi.value = '';
+        komentarPilihError.hidden = true;
+        komentarError.hidden = true;
+        submitKomentar.disabled = false;
+        submitKomentar.textContent = 'Simpan komentar';
+
+        tampilkanTahapKomentar('pilih');
+        bukaSegera(overlayKomentar);
+        komentarPilihKonten.focus();
+      }
+
+      function tutupKomentarModal() {
+        if (overlayKomentar.hidden) return;
+        itemKomentar = null;
+        kontenKomentar = null;
+        tutupBeranimasi(overlayKomentar, 'is-tutup', 170);
+      }
+
+      function lanjutKomentar() {
+        if (!itemKomentar) return;
+        var id = komentarPilihKonten.value;
+        var konten = (itemKomentar.konten || []).filter(function (satu) {
+          return satu.id === id;
+        })[0];
+        if (!konten) {
+          komentarPilihError.textContent = 'Pilih konten terlebih dahulu.';
+          komentarPilihError.hidden = false;
+          komentarPilihKonten.focus();
+          return;
+        }
+
+        komentarPilihError.hidden = true;
+        kontenKomentar = konten;
+        komentarKontenTerpilih.textContent = 'Konten: ' + (konten.nama || konten.id);
+        komentarError.hidden = true;
+        tampilkanTahapKomentar('isi', 'masuk');
+        komentarIsi.focus();
+      }
+
+      function kembaliKePilihKomentar() {
+        komentarError.hidden = true;
+        tampilkanTahapKomentar('pilih', 'kembali');
+        komentarPilihKonten.focus();
+      }
+
+      document.getElementById('closeKomentar').addEventListener('click', tutupKomentarModal);
+      document.getElementById('cancelKomentarPilih').addEventListener('click', tutupKomentarModal);
+      document.getElementById('cancelKomentarForm').addEventListener('click', tutupKomentarModal);
+      document.getElementById('lanjutKomentar').addEventListener('click', lanjutKomentar);
+      document.getElementById('kembaliKomentarPilih').addEventListener('click', kembaliKePilihKomentar);
+      overlayKomentar.addEventListener('click', function (event) {
+        if (event.target === overlayKomentar) tutupKomentarModal();
+      });
+
+      formKomentar.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!itemKomentar || !kontenKomentar) return;
+
+        var isi = komentarIsi.value.trim();
+        if (!isi) {
+          komentarError.textContent = 'Isi komentar atau revisi wajib diisi.';
+          komentarError.hidden = false;
+          komentarIsi.focus();
+          return;
+        }
+
+        submitKomentar.disabled = true;
+        submitKomentar.textContent = 'Menyimpan\u2026';
+        komentarError.hidden = true;
+
+        var barisPermintaan = itemKomentar.baris;
+        var idKonten = kontenKomentar.id;
+
+        google.script.run
+          .withSuccessHandler(function (result) {
+            if (!result || !result.ok) {
+              komentarError.textContent = (result && result.message) || 'Gagal menyimpan komentar.';
+              komentarError.hidden = false;
+              submitKomentar.disabled = false;
+              submitKomentar.textContent = 'Simpan komentar';
+              return;
+            }
+            tutupKomentarModal();
+            tabDrawerAktif = 'komentar';
+            load();
+          })
+          .withFailureHandler(function (error) {
+            komentarError.textContent = (error && error.message) || 'Gagal menyimpan komentar.';
+            komentarError.hidden = false;
+            submitKomentar.disabled = false;
+            submitKomentar.textContent = 'Simpan komentar';
+          })
+          .catatKomentar(barisPermintaan, idKonten, isi);
+      });
+
       // ===== Edit & hapus permintaan dari sidebar rincian =====
 
       var editDrawerBtn = document.getElementById('editDrawer');
@@ -7704,6 +8123,10 @@
           }
           if (!overlayHapus.hidden) {
             tutupHapusModal();
+            return;
+          }
+          if (!overlayKomentar.hidden) {
+            tutupKomentarModal();
             return;
           }
           if (!overlayEdit.hidden) {

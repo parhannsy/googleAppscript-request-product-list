@@ -2,7 +2,7 @@
 
 const SHEET_PERMINTAAN = "dataMaster";
 const BARIS_AWAL_DATA = 2; // data mulai baris 2 (baris 1 = judul kolom)
-const KOLOM_AKHIR = 15; // kolom A..O (O = request_id)
+const KOLOM_AKHIR = 16; // kolom A..P (O = request_id, P = komentar)
 const SHEET_KONTEN = "dataKonten";
 const SHEET_HARIAN = "dataHarian";
 
@@ -23,6 +23,7 @@ const KOLOM = {
   successAt: 13, // M - waktu status berubah menjadi Sudah
   urgent: 14, // N - isUrgent (true = urgent / harus didahulukan)
   requestId: 15, // O - ID tetap permintaan
+  komentar: 16, // P - array komentar/revisi pemohon
 };
 
 // dataKonten hanya menyimpan identitas dan status konten. Performa harian
@@ -74,8 +75,9 @@ function getPermintaan(mode) {
   const timezone = ss.getSpreadsheetTimeZone();
   const jumlahBaris = lastRow - BARIS_AWAL_DATA + 1;
 
-  const values = sheet.getRange(BARIS_AWAL_DATA, 1, jumlahBaris, KOLOM_AKHIR).getValues();
-  const displays = sheet.getRange(BARIS_AWAL_DATA, 1, jumlahBaris, KOLOM_AKHIR).getDisplayValues();
+  const lebarKolom = Math.min(KOLOM_AKHIR, sheet.getMaxColumns());
+  const values = sheet.getRange(BARIS_AWAL_DATA, 1, jumlahBaris, lebarKolom).getValues();
+  const displays = sheet.getRange(BARIS_AWAL_DATA, 1, jumlahBaris, lebarKolom).getDisplayValues();
 
   const tanggalHariIni = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
   const todayMs = Date.parse(tanggalHariIni + "T00:00:00Z");
@@ -125,6 +127,7 @@ function getPermintaan(mode) {
       successAt: keWaktu(values[r][KOLOM.successAt - 1], displays[r][KOLOM.successAt - 1], timezone),
       urgent: bacaBoolean(values[r][KOLOM.urgent - 1], displays[r][KOLOM.urgent - 1]),
       requestId: String(displays[r][KOLOM.requestId - 1] || "").trim(),
+      komentar: bacaKomentarSel(displays[r][KOLOM.komentar - 1]),
       konten: [],
       // Riwayat produk bernama sama; diisi di bawah dari created_at
       pernahDibuat: null, // created_at permintaan paling awal (untuk item berulang)
@@ -481,6 +484,202 @@ function formatReferensiSel(produk, konten) {
 }
 
 
+// ===== KOMENTAR / REVISI (KOLOM P) =====
+// Kolom P menyimpan array komentar pemohon dalam satu sel:
+//   [waktu | nama konten | isi],[waktu | nama konten | isi]
+// Karakter khusus di dalam isi di-escape agar tanda kurung dan pemisah tidak
+// memecah data: \\ -> \\\\, ] -> \\], | -> \\|, baris baru -> \\n.
+function escapeKomentarSel(teks) {
+  return String(teks == null ? "" : teks)
+    .replace(/\\/g, "\\\\")
+    .replace(/\[/g, "\\[")
+    .replace(/\]/g, "\\]")
+    .replace(/\|/g, "\\|")
+    .replace(/\r\n|\r|\n/g, "\\n");
+}
+
+function unescapeKomentarSel(teks) {
+  const sumber = String(teks || "");
+  let hasil = "";
+  for (let i = 0; i < sumber.length; i++) {
+    if (sumber.charAt(i) === "\\" && i + 1 < sumber.length) {
+      const lanjut = sumber.charAt(i + 1);
+      hasil += lanjut === "n" ? "\n" : lanjut;
+      i++;
+    } else {
+      hasil += sumber.charAt(i);
+    }
+  }
+  return hasil;
+}
+
+// Pecah isi satu entri menjadi maksimal 3 bagian: waktu | konten | isi
+function pecahEntriKomentar(isi) {
+  const bagian = [];
+  let sekarang = "";
+  for (let i = 0; i < isi.length; i++) {
+    const karakter = isi.charAt(i);
+    if (karakter === "\\") {
+      sekarang += karakter + (isi.charAt(i + 1) || "");
+      i++;
+      continue;
+    }
+    if (karakter === "|" && bagian.length < 2) {
+      bagian.push(sekarang);
+      sekarang = "";
+      continue;
+    }
+    sekarang += karakter;
+  }
+  bagian.push(sekarang);
+  return bagian;
+}
+
+function bacaKomentarSel(teks) {
+  const mentah = String(teks || "").trim();
+  const hasil = [];
+  if (mentah === "") return hasil;
+
+  let i = 0;
+  while (i < mentah.length) {
+    const karakter = mentah.charAt(i);
+    if (karakter === "\\") {
+      i += 2;
+      continue;
+    }
+    if (karakter !== "[") {
+      i++;
+      continue;
+    }
+
+    i++;
+    let isi = "";
+    while (i < mentah.length) {
+      const isiKarakter = mentah.charAt(i);
+      if (isiKarakter === "\\") {
+        isi += isiKarakter + mentah.charAt(i + 1);
+        i += 2;
+        continue;
+      }
+      if (isiKarakter === "]") {
+        i++;
+        break;
+      }
+      isi += isiKarakter;
+      i++;
+    }
+
+    const bagian = pecahEntriKomentar(isi);
+    if (bagian.length === 3) {
+      hasil.push({
+        waktu: unescapeKomentarSel(bagian[0]).trim(),
+        konten: unescapeKomentarSel(bagian[1]).trim(),
+        isi: unescapeKomentarSel(bagian[2]).trim(),
+      });
+    }
+  }
+
+  return hasil;
+}
+
+function formatKomentarSel(daftar) {
+  const sumber = Array.isArray(daftar) ? daftar : [];
+  const entri = [];
+  sumber.forEach(function (komentar) {
+    if (!komentar) return;
+    const waktu = String(komentar.waktu || "").trim();
+    const konten = String(komentar.konten || "").trim();
+    const isi = String(komentar.isi || "");
+    if (!waktu && !konten && !isi) return;
+    entri.push(
+      "[" +
+      escapeKomentarSel(waktu) + " | " +
+      escapeKomentarSel(konten) + " | " +
+      escapeKomentarSel(isi) +
+      "]"
+    );
+  });
+  return entri.join(",");
+}
+
+// Pastikan sheet dataMaster punya kolom sampai P sebelum kolom komentar ditulis
+function pastikanKolomMaster(sheet) {
+  const lebih = KOLOM_AKHIR - sheet.getMaxColumns();
+  if (lebih > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), lebih);
+}
+
+// Mencatat komentar/revisi pemohon untuk satu konten. Hanya boleh untuk
+// permintaan berstatus Sudah dan konten yang terdaftar di dataKonten milik
+// permintaan tersebut. Entri baru ditambahkan ke array di kolom P.
+function catatKomentar(baris, contentId, isiKomentar) {
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(10000);
+
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+    if (!sheet) {
+      return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+    }
+
+    const nomor = parseInt(baris, 10);
+    if (isNaN(nomor) || nomor < BARIS_AWAL_DATA || nomor > sheet.getLastRow()) {
+      return { ok: false, message: "Baris permintaan tidak valid." };
+    }
+    if (String(sheet.getRange(nomor, KOLOM.nama).getDisplayValue()).trim() === "") {
+      return { ok: false, message: "Baris tersebut bukan data permintaan." };
+    }
+
+    const status = rapikanStatus(sheet.getRange(nomor, KOLOM.status).getDisplayValue());
+    if (status !== "Sudah") {
+      return { ok: false, message: "Komentar hanya dapat dicatat untuk permintaan berstatus Sudah." };
+    }
+
+    const isi = String(isiKomentar || "").trim();
+    if (!isi) {
+      return { ok: false, message: "Isi komentar atau revisi wajib diisi." };
+    }
+    if (isi.length > 2000) {
+      return { ok: false, message: "Isi komentar maksimal 2000 karakter." };
+    }
+
+    const id = String(contentId || "").trim();
+    if (!id) {
+      return { ok: false, message: "Pilih konten terlebih dahulu." };
+    }
+
+    const requestId = String(sheet.getRange(nomor, KOLOM.requestId).getDisplayValue() || "").trim();
+    const detail = ss.getSheetByName(SHEET_KONTEN);
+    if (!detail || detail.getLastRow() < 2) {
+      return { ok: false, message: "Daftar konten belum tersedia." };
+    }
+
+    const rows = detail.getRange(2, 1, detail.getLastRow() - 1, HEADER_KONTEN.length).getValues();
+    const konten = rows.filter(function (row) {
+      return String(row[0] || "").trim() === id;
+    })[0];
+    if (!konten || !requestId || String(konten[1] || "").trim() !== requestId) {
+      return { ok: false, message: "Konten tidak terdaftar pada permintaan ini." };
+    }
+
+    const timezone = ss.getSpreadsheetTimeZone();
+    const waktu = Utilities.formatDate(new Date(), timezone, FORMAT_WAKTU);
+    pastikanKolomMaster(sheet);
+    const lama = bacaKomentarSel(sheet.getRange(nomor, KOLOM.komentar).getValue());
+    lama.push({
+      waktu: waktu,
+      konten: String(konten[2] || "").trim(),
+      isi: isi,
+    });
+    sheet.getRange(nomor, KOLOM.komentar).setValue(formatKomentarSel(lama));
+
+    return { ok: true, baris: nomor, komentar: lama };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+
 // ===== TAMBAH PERMINTAAN DARI WEB APP =====
 
 // Pilihan advertiser pemohon (kolom H). Selain ini lewat opsi "Lainnya".
@@ -530,6 +729,7 @@ function tambahPermintaan(data) {
   }
 
   // Baris baru tepat di bawah data terakhir agar baris tetap bersambung
+  pastikanKolomMaster(sheet);
   const baris = Math.max(sheet.getLastRow() + 1, BARIS_AWAL_DATA);
 
   // Kuantitas hanya angka 1 sampai 6
@@ -566,6 +766,7 @@ function tambahPermintaan(data) {
     "", // success_at (M) diisi otomatis saat status menjadi Sudah
     urgent, // isUrgent (N)
     Utilities.getUuid(), // request_id (O)
+    "", // komentar/revisi (P) diisi lewat tombol Catat komentar/revisi
   ];
 
   const range = sheet.getRange(baris, 1, 1, KOLOM_AKHIR);
@@ -837,7 +1038,9 @@ function siapkanIndeksDanSheetKonten() {
   const master = ss.getSheetByName(SHEET_PERMINTAAN);
   if (!master) throw new Error('Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.');
 
+  pastikanKolomMaster(master);
   master.getRange(1, KOLOM.requestId).setValue("request_id");
+  master.getRange(1, KOLOM.komentar).setValue("komentar");
   const lastRow = master.getLastRow();
   if (lastRow < BARIS_AWAL_DATA) {
     ambilAtauBuatSheetKonten(ss);
@@ -846,7 +1049,7 @@ function siapkanIndeksDanSheetKonten() {
   }
 
   const n = lastRow - BARIS_AWAL_DATA + 1;
-  const values = master.getRange(BARIS_AWAL_DATA, 1, n, KOLOM_AKHIR).getValues();
+  const values = master.getRange(BARIS_AWAL_DATA, 1, n, Math.min(KOLOM_AKHIR, master.getMaxColumns())).getValues();
   let indexed = 0;
   values.forEach(function (row) {
     if (String(row[KOLOM.nama - 1] || "").trim() === "") return;
