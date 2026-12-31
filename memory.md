@@ -604,7 +604,8 @@ Nama sheet ada di konstanta `SHEET_PERMINTAAN` dan dipakai oleh `getPermintaan`,
     komentar/revisi** hanya aktif di sidebar untuk permintaan `Sudah` yang kontennya sudah
     terdaftar di `dataKonten`; modal dua tahap (pilih konten lalu textarea) memakai flip;
     setelah ada komentar, area pelacakan berubah menjadi dua tab geser (Pelacakan aktivitas
-    dan Komentar).
+    dan Komentar). Komentar dikelompokkan per konten dengan penanda titik tracker, plus
+    ikon pensil (edit) dan tong sampah (hapus) di kiri waktu tiap komentar.
 37. Tab kedua di area Performa kini hanya menampilkan **klasifikasi**: label tab menjadi
    **Klasifikasi**, bagian "Rincian konten" (`#performaKonten`, `renderKontenPerforma()`,
    `buatGrupKonten()`, `daftarKonten()`, `statKonten()`, `grupKontenBuka`) dihapus dari
@@ -671,4 +672,9 @@ Klien: di sidebar rincian, tepat di atas tabel pelacakan aktivitas ada tombol
 (`tampilkanTahapKomentar()`): tahap pertama select konten wajib pilih, tahap kedua textarea
 isi komentar. Setelah ada komentar, area pelacakan berubah menjadi dua tab `.drawer-tabs`
 (**Pelacakan aktivitas** dan **Komentar**) yang bergeser memakai animasi `masuk-*`/`keluar-*`
-saat diganti. Tab Komentar menampilkan tiap komentar: nama konten, waktu, dan isi.
+saat diganti. Tab Komentar menampilkan komentar dikelompokkan per konten (satu kartu
+`.komentar-grup` per nama konten, `kelompokKomentar()`), tiap komentar ditandai titik
+tracker menurun dan diberi keterangan waktu di samping teks. Di kiri waktu ada dua ikon:
+pensil (`#overlayKomentarEdit`, `ubahKomentar(baris, indeks, isi)`) dan tong sampah
+(`#overlayHapusKomentar`, `hapusKomentar(baris, indeks)`). Indeks = urutan entri di array
+kolom P; kedua fungsi server memakai `LockService` dan tidak mengubah waktu/konten saat edit.

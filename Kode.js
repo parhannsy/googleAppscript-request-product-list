@@ -679,6 +679,95 @@ function catatKomentar(baris, contentId, isiKomentar) {
   }
 }
 
+// Validasi baris komentar yang sudah ada (permintaan Sudah)
+function siapkanBarisKomentar(sheet, baris) {
+  const nomor = parseInt(baris, 10);
+  if (isNaN(nomor) || nomor < BARIS_AWAL_DATA || nomor > sheet.getLastRow()) {
+    return { error: "Baris permintaan tidak valid." };
+  }
+  if (String(sheet.getRange(nomor, KOLOM.nama).getDisplayValue()).trim() === "") {
+    return { error: "Baris tersebut bukan data permintaan." };
+  }
+  const status = rapikanStatus(sheet.getRange(nomor, KOLOM.status).getDisplayValue());
+  if (status !== "Sudah") {
+    return { error: "Komentar hanya dapat diubah untuk permintaan berstatus Sudah." };
+  }
+  pastikanKolomMaster(sheet);
+  const lama = bacaKomentarSel(sheet.getRange(nomor, KOLOM.komentar).getValue());
+  return { nomor: nomor, lama: lama };
+}
+
+// Mengubah isi satu komentar/revisi (berdasarkan urutan indeks di kolom P).
+// Waktu dan nama konten tidak ikut berubah.
+function ubahKomentar(baris, indeks, isiBaru) {
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(10000);
+
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+    if (!sheet) {
+      return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+    }
+
+    const cek = siapkanBarisKomentar(sheet, baris);
+    if (cek.error) return { ok: false, message: cek.error };
+
+    const pos = parseInt(indeks, 10);
+    if (isNaN(pos) || pos < 0 || pos >= cek.lama.length) {
+      return { ok: false, message: "Komentar tidak ditemukan." };
+    }
+
+    const isi = String(isiBaru || "").trim();
+    if (!isi) {
+      return { ok: false, message: "Isi komentar atau revisi wajib diisi." };
+    }
+    if (isi.length > 2000) {
+      return { ok: false, message: "Isi komentar maksimal 2000 karakter." };
+    }
+
+    cek.lama[pos] = {
+      waktu: cek.lama[pos].waktu,
+      konten: cek.lama[pos].konten,
+      isi: isi,
+    };
+    sheet.getRange(cek.nomor, KOLOM.komentar).setValue(formatKomentarSel(cek.lama));
+
+    return { ok: true, baris: cek.nomor, komentar: cek.lama };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+// Menghapus satu komentar/revisi (berdasarkan urutan indeks di kolom P).
+function hapusKomentar(baris, indeks) {
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(10000);
+
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_PERMINTAAN);
+    if (!sheet) {
+      return { ok: false, message: 'Sheet "' + SHEET_PERMINTAAN + '" tidak ditemukan.' };
+    }
+
+    const cek = siapkanBarisKomentar(sheet, baris);
+    if (cek.error) return { ok: false, message: cek.error };
+
+    const pos = parseInt(indeks, 10);
+    if (isNaN(pos) || pos < 0 || pos >= cek.lama.length) {
+      return { ok: false, message: "Komentar tidak ditemukan." };
+    }
+
+    cek.lama.splice(pos, 1);
+    sheet.getRange(cek.nomor, KOLOM.komentar).setValue(formatKomentarSel(cek.lama));
+
+    return { ok: true, baris: cek.nomor, komentar: cek.lama };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
 
 // ===== TAMBAH PERMINTAAN DARI WEB APP =====
 

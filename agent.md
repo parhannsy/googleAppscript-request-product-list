@@ -164,7 +164,11 @@ dan `areaPelacakan()` (tabel Aktivitas/Keterangan/Waktu dari `daftarAktivitas()`
 `areaPelacakan()` juga memuat tombol **Catat komentar/revisi** (hanya bila status `Sudah`
 dan `item.konten` ada) dan, setelah ada komentar, dua tab geser `.drawer-tabs`
 (Pelacakan aktivitas / Komentar) dengan state `tabDrawerAktif` yang direset di
-`bukaRincian()`. Modal `#overlayKomentar` dua tahap dengan flip seperti modal tambah.
+`bukaRincian()`. Modal `#overlayKomentar` dua tahap dengan flip seperti modal tambah. Tab Komentar
+mengelompokkan komentar per konten (`kelompokKomentar()`) dengan titik tracker menurun;
+tiap komentar punya ikon pensil (`#overlayKomentarEdit` -> `ubahKomentar(baris, indeks, isi)`)
+dan tong sampah (`#overlayHapusKomentar` -> `hapusKomentar(baris, indeks)`) di kiri waktu.
+Indeks adalah urutan entri di array kolom P; jangan menambah/menghapus lewat fungsi lain.
 Kolom N (`isUrgent`) cukup ditampilkan sebagai badge **Dahulukan**, bukan teks biasa.
 
 Modal tambah permintaan punya dua tahap di dalam `#modalFlip` (`#stepPilih` dan `#form`);
